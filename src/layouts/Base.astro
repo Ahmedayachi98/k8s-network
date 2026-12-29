@@ -35,6 +35,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <Header />
     <main class:list={{ wrap: !fullWidth }}><slot /></main>
     <Footer />
+    {/* Visitor counts, only on the public site. */}
+    {import.meta.env.PROD && (
+      <script is:inline data-goatcounter="https://k8s-network.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    )}
   </body>
 </html>
 
