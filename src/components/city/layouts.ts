@@ -110,7 +110,8 @@ function stations(places: Places): Station[] {
 
 const wide: CityLayout = {
   name: 'wide',
-  width: 900,
+  // The cluster border is the right edge of the drawing, so it lines up with the page.
+  width: 897,
   height: 690,
   cluster: box(110, 4, 786, 682, 26),
   clusterLabel: [134, 664],
