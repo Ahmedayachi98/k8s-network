@@ -12,11 +12,11 @@ const kubectl = `${docs}/reference/kubectl/generated`;
 ---
 
 <Base
-  title="What is a Service? | Kubernetes Networking for Beginners"
+  title="What Is a Service? | Kubernetes Networking for Beginners"
   description="A Kubernetes Service gives one stable address to a group of Pods that can change."
 >
-  <nav aria-label="Course"><a href={withBase()}>All lessons</a></nav>
-  <h1>What is a Service?</h1>
+  <nav aria-label="Course"><a href={`${withBase()}#course`}>All lessons</a></nav>
+  <h1>What Is a Service?</h1>
 
   <div class="lesson">
     <div class="picture"><ServiceDiagram /></div>
@@ -51,7 +51,10 @@ const kubectl = `${docs}/reference/kubectl/generated`;
           In the picture, the Service is named <code>web</code>. A Pod in the same <a href={`${docs}/concepts/services-networking/dns-pod-service/#namespaces-of-services`}>namespace can use the short name</a> <code>web</code>.
         </p>
         <p>The client only needs to know the Service. It does not need to know any Pod.</p>
-        <LookAtPicture>delete a Pod again. The Service IP stays the same.</LookAtPicture>
+        <p class="note">
+          <strong>Map and reality:</strong> on the map, the Service is an interchange, like a big station. In a real cluster, <a href={`${docs}/reference/networking/virtual-ips/#ip-address-assignment-to-services`}>a Service is a rule in the network, not a real place that packets stop at</a>.
+        </p>
+        <LookAtPicture>delete a Pod again. The Service IP <code>10.96.0.20</code> stays the same.</LookAtPicture>
       </section>
 
       <section id="step-3">
@@ -123,7 +126,7 @@ const kubectl = `${docs}/reference/kubectl/generated`;
       <div class="buttons needs-js">
         <button class="button" type="button" id="back" disabled>Back</button>
         <button class="button primary" type="button" id="next">Next</button>
-        <a class="button primary" id="finish" href={withBase()} hidden>All lessons</a>
+        <a class="button primary" id="finish" href={`${withBase()}#course`} hidden>All lessons</a>
       </div>
     </div>
   </div>
@@ -164,18 +167,21 @@ const kubectl = `${docs}/reference/kubectl/generated`;
 </script>
 
 <style>
-  h1 { margin: 0.75rem 0 1.5rem; font-size: clamp(1.9rem, 5vw, 2.75rem); letter-spacing: -0.02em; }
+  nav { padding-top: 1.25rem; }
+  h1 { margin: 0.5rem 0 2rem; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1; letter-spacing: -0.045em; }
   .lesson { display: grid; gap: 2rem; }
   .lesson > * { min-width: 0; }
 
   .progress { margin: 0 0 0.25rem; color: var(--muted); font-weight: 600; }
-  h2 { margin: 0 0 1rem; font-size: 1.6rem; scroll-margin-top: 1rem; }
+  h2 { margin: 0 0 1rem; font-size: 1.6rem; }
   h2:focus { outline: none; }
   section { margin-bottom: 2rem; }
   section p { margin: 0 0 1rem; max-width: 38rem; }
 
   :global(html.js) section:not(.current) { display: none; }
   :global(html.js) #steps:not(:has(.current)) #step-1 { display: block; }
+
+  .note { padding-left: 1rem; border-left: 6px solid var(--line-blue); }
 
   .warning { padding: 1rem 1rem 0.25rem; border-radius: 0.5rem; background: var(--warn-soft); }
   .warning h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }
@@ -185,8 +191,8 @@ const kubectl = `${docs}/reference/kubectl/generated`;
   .buttons { display: flex; gap: 0.75rem; }
   .buttons .button { flex: 1; max-width: 12rem; text-align: center; }
 
-  @media (min-width: 56rem) {
-    .lesson { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 3rem; align-items: start; }
-    .picture { position: sticky; top: 1.5rem; }
+  @media (min-width: 53rem) {
+    .lesson { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+    .picture { position: sticky; top: calc(var(--header) + 1rem); }
   }
 </style>

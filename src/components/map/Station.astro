@@ -1,0 +1,34 @@
+---
+import { withBase } from '../../data/url';
+import type { Station } from './station';
+import { pillSize } from './station';
+
+interface Props {
+  station: Station;
+  /** Number of the Pod, when a script changes its state. */
+  pod?: string;
+  /** Districts that light up this station on the home page map. */
+  in?: string;
+}
+const { station, pod, in: districts } = Astro.props;
+const { icon, name, detail, extra } = station;
+const { width, height } = pillSize(station);
+const [x, y] = station.label;
+---
+
+<g class="station" data-station={station.id} data-in={districts} data-pod={pod} data-state="ready" transform={`translate(${station.x} ${station.y})`}>
+  <circle class="pulse" r="16"></circle>
+  <circle class="halo" r="17"></circle>
+  {icon === 'internet' && <g class="own"><circle r="13" /><path d="M-13 0H13M0-13C-8-6-8 6 0 13C8 6 8-6 0-13" /></g>}
+  {icon === 'dns' && <g class="own"><circle r="13" /><path d="M-5-5H-1M-5 0H-1M-5 5H-1M3-5H6M3 0H6M3 5H6" /></g>}
+  {icon !== 'internet' && icon !== 'dns' && (
+    <image href={withBase(`icons/kubernetes/${icon}.svg`)} x="-14.500" y="-14" width="29" height="28" />
+  )}
+  <path class="cross" d="M-6-6L6 6M6-6L-6 6"></path>
+  <g transform={`translate(${x} ${y})`}>
+    <rect class="pill" x={-width / 2} y={-height / 2} width={width} height={height} rx="8"></rect>
+    <text class="name" y={detail ? 15 - height / 2 : 4.5}>{name}</text>
+    {detail && <text class:list={['detail', { ip: /^\d/.test(detail) }]} y={30 - height / 2} data-detail>{detail}</text>}
+    {extra && <text class="detail" y={45 - height / 2}>{extra}</text>}
+  </g>
+</g>

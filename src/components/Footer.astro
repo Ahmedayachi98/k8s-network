@@ -1,0 +1,67 @@
+---
+import { lessonPath, lessons, parts } from '../data/lessons';
+import { repository, withBase } from '../data/url';
+---
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <p class="name">Kubernetes Networking</p>
+      <p>A small course for beginners. The maps are simple drawings, and the IPs are examples.</p>
+    </div>
+
+    <nav aria-label="Course">
+      <h2>Course</h2>
+      <ul>
+        {parts.map(({ number, title }) => <li><a href={`${withBase()}#part-${number}`}>Part {number}: {title}</a></li>)}
+        {lessons.filter((lesson) => lesson.status === 'open').map((lesson) => <li>Open now: <a href={withBase(lessonPath(lesson))}>{lesson.title}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href={repository}>Source on GitHub</a></li>
+        <li><a href={`${repository}/issues/new`}>Report a mistake</a></li>
+        <li><a href="https://kubernetes.io/docs/concepts/services-networking/">Official Kubernetes docs</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <h2>Licences</h2>
+      <ul>
+        <li>Code: <a href={`${repository}/blob/main/LICENSE`}>MIT</a></li>
+        <li>Lessons: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+        <li>Icons: <a href="https://github.com/kubernetes/community/tree/master/icons">Kubernetes community</a>, <a href={withBase('icons/kubernetes/LICENSE')} class="short">Apache-2.0</a></li>
+        <li>Fonts: Lexend and Martian Mono, <a href="https://openfontlicense.org/" class="short">OFL 1.1</a></li>
+      </ul>
+    </div>
+
+    <p class="copyright">© 2026 Ahmedayachi98</p>
+  </div>
+</footer>
+
+<style>
+  footer { border-top: 1px solid var(--node-edge); background: var(--card); }
+  .wrap { display: grid; gap: 2rem; padding-block: 3rem 1.5rem; }
+  .name { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+  p { max-width: 24rem; margin: 0 0 0.5rem; color: var(--muted); font-size: 0.95rem; }
+  h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+  ul { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; }
+  li { padding-block: 0.3rem; }
+  a { color: var(--ink); }
+  .short { white-space: nowrap; }
+  .copyright { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--node-edge); max-width: none; font-size: 0.875rem; }
+
+  @media (min-width: 40rem) {
+    .wrap { grid-template-columns: 1fr 1fr; }
+    .about, .copyright { grid-column: 1 / -1; }
+  }
+  @media (min-width: 53rem) {
+    .wrap { grid-template-columns: 1.1fr 1fr 1.2fr; }
+  }
+  @media (min-width: 72rem) {
+    .wrap { grid-template-columns: 1.3fr 1.1fr 1fr 1.3fr; gap: 2.5rem; }
+    .about { grid-column: auto; }
+  }
+</style>

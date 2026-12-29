@@ -1,0 +1,79 @@
+---
+import { repository, withBase } from '../data/url';
+---
+
+<header>
+  <div class="wrap">
+  <a class="brand" href={withBase()}>
+    <svg viewBox="0 0 44 32" width="44" height="32" aria-hidden="true">
+      <path d="M5 26h6L28 9h11"></path>
+      <path d="M19 18H39"></path>
+      <circle cx="5" cy="26" r="3.500"></circle><circle cx="39" cy="9" r="3.500"></circle><circle cx="39" cy="18" r="3.500"></circle>
+    </svg>
+    <span>Kubernetes <span>Networking</span></span>
+  </a>
+  <nav aria-label="Main">
+    <a href={`${withBase()}#course`}>Course</a>
+    <a href={repository}>GitHub</a>
+    <button class="needs-js" type="button" id="theme" aria-label="Light theme">
+      <svg class="sun" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="4.500"></circle><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M19.100 4.900l-1.800 1.800M6.700 17.300l-1.800 1.800"></path></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"></path></svg>
+    </button>
+  </nav>
+  </div>
+</header>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#theme');
+  const page = document.documentElement;
+
+  function showTheme(): void {
+    // The icon and the name both say what the button does next.
+    button?.setAttribute('aria-label', page.dataset.theme === 'light' ? 'Dark theme' : 'Light theme');
+  }
+
+  button?.addEventListener('click', () => {
+    page.dataset.theme = page.dataset.theme === 'light' ? 'dark' : 'light';
+    try {
+      localStorage.setItem('theme', page.dataset.theme);
+    } catch {
+      // Storage can be blocked. The theme then lasts until the next page.
+    }
+    showTheme();
+  });
+  showTheme();
+</script>
+
+<style>
+  header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--node-edge); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
+  .wrap { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; height: var(--header); }
+  .brand { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--ink); font-weight: 700; line-height: 1.1; text-decoration: none; }
+  .brand > span > span { display: block; }
+  .brand svg { flex: none; width: 36px; fill: none; stroke: var(--line-blue); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .brand path + path { stroke: var(--line-green); }
+  .brand circle { fill: var(--bg); stroke: var(--ink); stroke-width: 3; }
+
+  nav { display: flex; align-items: center; margin-right: -0.6rem; }
+  nav a, button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 0.6rem; color: var(--ink); font-size: 0.925rem; font-weight: 500; text-decoration: none; }
+  nav a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.35em; }
+  /* The header is always in view, so focus inside it must not scroll the page. */
+  a, button { scroll-margin-top: calc(-1rem - var(--header)); }
+  button { min-width: 2.75rem; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  button:hover { background: var(--accent-soft); }
+  button svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .moon, :global([data-theme='light']) .sun { display: none; }
+  :global([data-theme='light']) .moon { display: block; }
+
+  @media (max-width: 23.99rem) {
+    nav a { padding-inline: 0.35rem; font-size: 0.875rem; }
+    .brand { font-size: 0.85rem; }
+    .brand svg { display: none; }
+  }
+  @media (min-width: 40rem) {
+    .brand > span > span { display: inline; }
+    .brand { gap: 0.75rem; font-size: 1.1rem; }
+    .brand svg { width: 44px; }
+    nav { gap: 0.75rem; }
+    nav a { font-size: 1rem; }
+  }
+</style>

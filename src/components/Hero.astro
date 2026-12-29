@@ -1,0 +1,133 @@
+---
+import CityMap from './city/CityMap.astro';
+import { ips } from './city/layouts';
+import { lessonPath, lessons } from '../data/lessons';
+import { withBase } from '../data/url';
+
+const first = lessons.find((lesson) => lesson.status === 'open');
+---
+
+<section class="hero" id="hero" aria-labelledby="hero-title">
+  <div class="intro">
+    <h1 id="hero-title">Follow the packet.</h1>
+    <p>See how traffic finds its way through a Kubernetes network.</p>
+    {first && <a class="button primary" href={withBase(lessonPath(first))}>Start: {first.title}</a>}
+  </div>
+
+  <div class="cards needs-js" aria-live="polite">
+    <div class="card shown" data-card="none">
+      <h2>{lessons.length} lessons, one city</h2>
+      <p>Point at a district, tap it, or use the Tab key. Its route lights up.</p>
+    </div>
+    {
+      lessons.filter((lesson) => lesson.district).map((lesson) => {
+        const path = lessonPath(lesson);
+        return (
+          <div class="card" data-card={lesson.district}>
+            <h2><span>{lesson.number}</span> {lesson.title}</h2>
+            <p>{lesson.summary}</p>
+            <p class="state">{path ? <a href={withBase(path)}>Start this lesson</a> : 'Coming soon'}</p>
+          </div>
+        );
+      })
+    }
+  </div>
+
+  <p class="visually-hidden">
+    The map shows a small cluster with two nodes. Packets go from the internet to a Gateway, then to the Service web, then to one of three web Pods.
+    A web Pod asks DNS for the name db. It then goes through the Service db to one db Pod. A NetworkPolicy allows web Pods and blocks the Pod test.
+  </p>
+  <div class="network"><CityMap /></div>
+
+  <div class="bar needs-js">
+    <h2>Departures</h2>
+    <ol data-feed>
+      {ips.web.map((ip) => <li data-type="ready"><b>{ip}</b> <span>ready</span></li>)}
+    </ol>
+    <div class="controls">
+      <button type="button" class="button" data-delete>Delete a Pod</button>
+      <button type="button" class="button" data-pause>Pause</button>
+    </div>
+    <p class="visually-hidden" role="status"></p>
+  </div>
+</section>
+
+<script>
+  import { startCity } from './city/city-map';
+
+  const hero = document.querySelector<HTMLElement>('#hero');
+  if (hero) startCity(hero);
+</script>
+
+<style>
+  .hero {
+    --edge: max(1rem, (100cqw - 75rem) / 2);
+    container-type: inline-size;
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.25rem 3rem;
+  }
+  .hero > * { min-width: 0; }
+  .intro, .cards, .bar { margin-inline: 1rem; }
+  .network { padding-inline: 0.5rem; }
+
+  h1 { margin: 0; font-size: 2.75rem; line-height: 1.02; letter-spacing: -0.045em; }
+  .intro p { max-width: 24rem; margin: 1rem 0 1.5rem; color: var(--muted); font-size: 1.15rem; line-height: 1.45; }
+
+  /* All cards share one cell, so the page keeps its height when they change. */
+  .cards { display: grid; order: 1; }
+  .card { grid-area: 1 / 1; align-self: start; visibility: hidden; padding-left: 1rem; border-left: 4px solid var(--line-blue); }
+  .card.shown { visibility: visible; }
+  .card h2 { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+  .card h2 span { margin-right: 0.35rem; color: var(--accent); }
+  .card p { max-width: 22rem; margin: 0; color: var(--muted); font-size: 0.975rem; line-height: 1.45; }
+  .card .state { margin-top: 0.35rem; color: var(--ink); font-size: 0.875rem; font-weight: 600; }
+
+  .bar {
+    display: grid;
+    gap: 0.5rem 1.25rem;
+    order: 2;
+    padding: 0.75rem;
+    border: 1px solid var(--node-edge);
+    border-radius: 1rem;
+    background: var(--pill);
+  }
+  .bar h2 { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0; }
+  ol { display: grid; margin: 0; padding: 0; overflow: hidden; list-style: none; }
+  li { display: flex; min-width: 0; overflow: hidden; align-items: center; gap: 0.5rem; height: 1.75rem; font-size: 0.875rem; white-space: nowrap; }
+  li::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line-green); }
+  li[data-type='packet']::before { background: var(--packet); }
+  li[data-type='blocked']::before { border-radius: 1px; background: var(--stop); }
+  li[data-type='closed']::before, li[data-type='opening']::before { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+  li b { font-family: var(--mono); font-size: 0.8125rem; font-stretch: 75%; font-weight: 600; }
+  li + li { color: var(--muted); }
+  li[data-type='empty'] { visibility: hidden; }
+  /* News about a Pod stands out from the normal traffic. */
+  li[data-type='closed'] span, li[data-type='opening'] span, li[data-type='ready'] span { color: var(--ink); font-weight: 700; }
+
+  .controls { display: flex; gap: 0.5rem; }
+  .controls .button { flex: 1; min-height: 2.75rem; padding: 0.25rem 1rem; border-width: 2px; font-size: 0.95rem; white-space: nowrap; }
+
+  @media (min-width: 53rem) {
+    .hero {
+      grid-template: 'intro network' 1fr 'cards network' 1fr 'bar bar' auto / 40% 60%;
+      gap: 1.75rem 0;
+      padding-block: 1rem 2rem;
+    }
+    .intro { grid-area: intro; align-self: end; margin-inline: var(--edge) 1.5rem; }
+    .cards { grid-area: cards; align-self: start; margin-inline: var(--edge) 1.5rem; }
+    .network { grid-area: network; padding: 0; }
+    /* Keep the whole map on the first screen when the window is not very tall. */
+    .network :global(.layout) { width: min(100%, (100svh - 11.5rem) * var(--shape)); min-width: min(100%, var(--smallest)); margin-inline: auto; }
+    .network :global(.medium) { --shape: 0.7368; --smallest: 32rem; }
+    .network :global(.wide) { --shape: 1.3043; --smallest: 50rem; }
+    .bar { grid-area: bar; grid-template-columns: auto 1fr auto; align-items: center; margin-inline: var(--edge); padding: 0.5rem 0.5rem 0.5rem 1.25rem; }
+    ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+    li:nth-child(3) { display: none; }
+  }
+  @media (min-width: 80rem) {
+    h1 { font-size: 3.5rem; }
+    ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    li:nth-child(3) { display: flex; }
+  }
+</style>

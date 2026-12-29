@@ -1,12 +1,17 @@
 ---
 import '../styles/global.css';
+import '../styles/map.css';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
 import { withBase } from '../data/url';
 
 interface Props {
   title: string;
   description: string;
+  /** The page sets its own side margins. */
+  fullWidth?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, fullWidth = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -21,13 +26,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
     <script is:inline>
       document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
     </script>
   </head>
   <body>
-    <main class="wrap"><slot /></main>
+    <Header />
+    <main class:list={{ wrap: !fullWidth }}><slot /></main>
+    <Footer />
   </body>
 </html>
 
 <style>
-  main { padding-block: 2rem 4rem; }
+  main { padding-block: 0 3rem; }
 </style>

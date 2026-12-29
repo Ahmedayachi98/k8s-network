@@ -1,0 +1,136 @@
+---
+import SceneMap from '../components/map/SceneMap.astro';
+import { cardScenes, serviceTall, serviceWide } from '../components/map/scenes';
+import { lessonPath, lessons } from '../data/lessons';
+import { withBase } from '../data/url';
+
+// Draft: not on the site for now.
+const cards = lessons.flatMap((lesson) => (lesson.district ? [{ ...lesson, district: lesson.district, path: lessonPath(lesson) }] : []));
+
+// Each card shows a different part of the streets that are drawn behind the home page map.
+const streets = ['36 324', '0 0', '540 36', '300 504', '612 288', '180 144'];
+---
+
+<section id="lessons" aria-labelledby="lessons-title">
+  <header>
+    <div>
+      <h2 id="lessons-title">Explore the network</h2>
+      <p>Six districts, one lesson each. “Service” is open now.</p>
+    </div>
+    <button class="button needs-js" type="button" id="pause-cards">Pause<span class="visually-hidden"> the lesson drawings</span></button>
+  </header>
+
+  <ol id="cards">
+    {
+      cards.map(({ number, title, summary, district, path }, i) => (
+        <li class:list={{ open: path }} data-lesson={district}>
+          <div class="drawing netmap">
+            <svg class="streets" viewBox={`${streets[i]} ${path ? '792 576' : '396 288'}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#city-streets" /></svg>
+            {district === 'service' ? (
+              <>
+                <div class="only-wide"><SceneMap scene={serviceWide} moving /></div>
+                <div class="only-phone"><SceneMap scene={serviceTall} moving /></div>
+              </>
+            ) : (
+              <SceneMap scene={cardScenes[district]} moving />
+            )}
+          </div>
+          <div class="text">
+            <span class="number" aria-hidden="true">{number}</span>
+            <div>
+              <h3>{title}</h3>
+              <p>{summary}</p>
+              {!path && <p class="state">Coming soon</p>}
+            </div>
+            {path && <a class="button primary" href={withBase(path)}>Start<span class="visually-hidden">: {title}</span></a>}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#pause-cards');
+  const cards = document.querySelector<HTMLElement>('#cards');
+  button?.addEventListener('click', () => {
+    const paused = cards?.toggleAttribute('data-paused');
+    button.firstChild!.textContent = paused ? 'Play' : 'Pause';
+  });
+</script>
+
+<style>
+  section { padding-block: 3rem 2rem; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 2rem; margin-bottom: 1.75rem; }
+  h2 { margin: 0; font-size: 2.25rem; }
+  header p { margin: 0.4rem 0 0; color: var(--muted); }
+  header .button { min-height: 2.75rem; padding: 0.25rem 1.25rem; border-width: 2px; font-size: 0.95rem; }
+
+  ol { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--node-edge);
+    border-radius: 1.25rem;
+    background: var(--card);
+  }
+  .drawing { position: relative; display: grid; align-items: center; padding: 0.5rem; background: var(--bg); }
+  .drawing > * { min-width: 0; }
+  .streets { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .only-wide { display: none; }
+
+  .text { display: grid; grid-template-columns: auto 1fr; gap: 0 0.85rem; padding: 1.1rem 1.1rem 1.25rem; border-top: 1px solid var(--node-edge); }
+  .number {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--muted);
+    border-radius: 50%;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  h3 { margin: 0.2rem 0 0.35rem; font-size: 1.2rem; }
+  .text p { margin: 0; color: var(--muted); font-size: 0.975rem; line-height: 1.45; }
+  .text .state { margin-top: 0.5rem; color: var(--ink); font-size: 0.875rem; font-weight: 600; }
+
+  .open { border: 2px solid var(--line-blue); }
+  .open .drawing { flex: 1; }
+  .open .number { border-color: var(--line-blue); }
+  .open h3 { margin-top: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; }
+  .open .text p { color: var(--ink); font-size: 1.05rem; }
+  .open .button { grid-column: 1 / -1; margin-top: 1.1rem; }
+  /* The link covers the whole card. */
+  .open .button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+
+  @media (min-width: 40rem) and (max-width: 52.99rem) {
+    ol { grid-template-columns: 1fr 1fr; }
+    .open { grid-column: 1 / -1; order: -1; }
+    li:last-child { grid-column: 1 / -1; }
+    li:last-child .scene { width: min(100%, 26rem); margin-inline: auto; }
+  }
+  @media (min-width: 40rem) {
+    .only-wide { display: block; }
+    .only-phone { display: none; }
+    .open .text { grid-template-columns: auto 1fr auto; align-items: center; padding: 1.25rem 1.5rem 1.4rem; }
+    .open .button { grid-column: auto; margin-top: 0; }
+  }
+  @media (min-width: 53rem) {
+    ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .open { grid-area: span 2 / span 2; }
+  }
+  /* Small cards need all their width to keep the labels readable. */
+  @media (min-width: 53rem) and (max-width: 79.99rem) {
+    .drawing { padding: 0; }
+  }
+  @media (min-width: 80rem) {
+    ol { gap: 1.5rem; }
+    h2 { font-size: 2.75rem; }
+    .text { padding: 1.35rem 1.5rem 1.5rem; }
+    .open h3 { font-size: 2.25rem; }
+  }
+</style>
