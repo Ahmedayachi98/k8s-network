@@ -61,8 +61,6 @@ const first = lessons.find((lesson) => lesson.status === 'open');
 
 <style>
   .hero {
-    --edge: max(1rem, (100cqw - 75rem) / 2);
-    container-type: inline-size;
     display: grid;
     gap: 1.5rem;
     padding-block: 1.25rem 3rem;
@@ -114,20 +112,50 @@ const first = lessons.find((lesson) => lesson.status === 'open');
       gap: 1.75rem 0;
       padding-block: 1rem 2rem;
     }
-    .intro { grid-area: intro; align-self: end; margin-inline: var(--edge) 1.5rem; }
-    .cards { grid-area: cards; align-self: start; margin-inline: var(--edge) 1.5rem; }
+    .intro { grid-area: intro; align-self: end; margin-inline: 1rem 1.5rem; }
+    .cards { grid-area: cards; align-self: start; margin-inline: 1rem 1.5rem; }
     .network { grid-area: network; padding: 0; }
     /* Keep the whole map on the first screen when the window is not very tall. */
     .network :global(.layout) { width: min(100%, (100svh - 11.5rem) * var(--shape)); min-width: min(100%, var(--smallest)); margin-inline: auto; }
     .network :global(.medium) { --shape: 0.7368; --smallest: 32rem; }
-    .network :global(.wide) { --shape: 1.3043; --smallest: 50rem; }
-    .bar { grid-area: bar; grid-template-columns: auto 1fr auto; align-items: center; margin-inline: var(--edge); padding: 0.5rem 0.5rem 0.5rem 1.25rem; }
+    .network :global(.wide) { --shape: 1.3; --smallest: 50rem; }
+    .bar { grid-area: bar; grid-template-columns: auto 1fr auto; align-items: center; margin-inline: 1rem; padding: 0.5rem 0.5rem 0.5rem 1.25rem; }
     ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
     li:nth-child(3) { display: none; }
+  }
+  /* The same container as the header. Only the streets go further. */
+  @media (min-width: 62.5rem) {
+    .hero {
+      position: relative;
+      isolation: isolate;
+      grid-template-columns: 35% 65%;
+      padding-inline: max(2rem, (100% - 100rem) / 2);
+    }
+    .intro, .cards { margin-inline: 0 2rem; }
+    .bar { margin-inline: 0; }
+    .network :global(.layout) { margin-inline: auto 0; }
+    /* The drawing has a small empty edge on the right. */
+    .network :global(.medium) { translate: 0.58%; }
   }
   @media (min-width: 80rem) {
     h1 { font-size: 3.5rem; }
     ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     li:nth-child(3) { display: flex; }
+  }
+  @media (min-width: 90rem) {
+    h1 { font-size: 4rem; }
+    .intro p { max-width: 27rem; font-size: 1.25rem; }
+    .card { padding-left: 1.25rem; }
+    .card h2 { font-size: 1.3rem; }
+    .card p { max-width: 26rem; font-size: 1.0625rem; }
+    .card .state { font-size: 0.95rem; }
+  }
+  @media (min-width: 110rem) {
+    h1 { font-size: 5.25rem; }
+    .intro p { max-width: 30rem; margin-block: 1.4rem 2rem; font-size: 1.5rem; }
+    .intro .button { min-height: 3.75rem; padding-inline: 1.8rem; font-size: 1.2rem; }
+    .card h2 { font-size: 1.6rem; }
+    .card p { max-width: 30rem; font-size: 1.2rem; }
+    .card .state { font-size: 1.05rem; }
   }
 </style>

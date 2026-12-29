@@ -9,7 +9,7 @@ const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy
 ---
 
 <div class="map netmap" data-map>
-  <div class="background"><CityBackground /></div>
+  <div class="background"><CityBackground repeat /></div>
 
   {
     layouts.map((map) => (
@@ -110,6 +110,22 @@ const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy
   /* The streets reach up to the header. */
   @media (min-width: 53rem) {
     .background { inset: -1rem 0 -1.75rem; }
+  }
+  .background :global(.copies) { display: none; }
+  /* From here on, the streets fill the whole hero, up to both edges of the screen. */
+  @media (min-width: 62.5rem) {
+    .map { position: static; }
+    .background {
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      /* Fainter behind the text on the left. */
+      mask-image: linear-gradient(to right, rgb(0 0 0 / 0.4) 40%, #000 55%), linear-gradient(transparent, #000 18%, #000 75%, transparent 94%);
+      mask-composite: intersect;
+    }
+    .background :global(.city) { position: absolute; left: 50%; width: auto; aspect-ratio: 7 / 6; overflow: visible; mask-image: none; translate: -50%; }
+    .background :global(.copies) { display: inline; }
+    .background :global(.behind-text) { display: none; }
   }
   .layout { position: relative; display: none; aspect-ratio: var(--ratio); }
   .layout svg { position: absolute; inset: 0; width: 100%; height: 100%; }

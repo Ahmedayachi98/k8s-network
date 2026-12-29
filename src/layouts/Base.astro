@@ -39,5 +39,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 </html>
 
 <style>
-  main { padding-block: 0 3rem; }
+  /* Lessons are for reading, so they stay narrower than the header. */
+  main { --container: 75rem; padding-block: 0 3rem; }
+  main:not(.wrap) { --container: 100rem; }
 </style>

@@ -16,6 +16,7 @@ for (const { status, slug, title } of lessons) {
   <h2 id="course-title">The course</h2>
   <p class="lead">{lessons.length} lessons in {parts.length} parts, from one Pod to the whole network.</p>
 
+  <div class="parts">
   {
     parts.map((part) => (
       <section class={`part ${part.colour}`} id={`part-${part.number}`} aria-labelledby={`part-${part.number}-title`}>
@@ -44,6 +45,7 @@ for (const { status, slug, title } of lessons) {
       </section>
     ))
   }
+  </div>
 </section>
 
 <style>
@@ -107,5 +109,15 @@ for (const { status, slug, title } of lessons) {
     h3 { font-size: 1.9rem; }
     h4 { font-size: 1.2rem; }
     .open h4 { font-size: 1.5rem; }
+  }
+  @media (min-width: 62.5rem) {
+    li p { max-width: 38rem; }
+  }
+  /* Two columns, row by row: parts 1 and 2, then 3 and 4. */
+  @media (min-width: 85rem) {
+    .parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .part { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.5rem; padding: 2rem; }
+    .part + .part { margin-top: 0; }
+    header p { max-width: 34rem; }
   }
 </style>

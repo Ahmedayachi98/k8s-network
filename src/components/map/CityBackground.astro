@@ -1,5 +1,9 @@
 ---
 // Streets and blocks behind the map. They are drawn once at build time and never animate.
+interface Props {
+  /** Repeat the city to the left and right, for very wide places. */
+  repeat?: boolean;
+}
 const cell = 36;
 const columns = 28;
 const rows = 24;
@@ -30,19 +34,30 @@ for (let row = 0; row < rows; row++) {
     </pattern>
   </defs>
   <g id="city-streets">
+  <g id="city-blocks">
   <rect class="streets" width="1008" height="864" fill="url(#streets)"></rect>
   <g class="blocks">{blocks.map(({ x, y, w, h, o }) => <rect x={x} y={y} width={w} height={h} rx="3" opacity={o} />)}</g>
-  <path class="canal" d="M-20 600L250 330H470L820 -20"></path>
-  <path class="canal-edge" d="M-20 600L250 330H470L820 -20"></path>
+  </g>
+  {/* Every second copy is mirrored, so the streets join at the edges. */}
+  {Astro.props.repeat && (
+    <g class="copies">
+      <use href="#city-blocks" transform="scale(-1 1)" />
+      <use href="#city-blocks" transform="translate(2016) scale(-1 1)" />
+      <use href="#city-blocks" transform="translate(-2016)" />
+      <use href="#city-blocks" transform="translate(2016)" />
+    </g>
+  )}
+  <path class="canal" d="M-400 980L250 330H470L1200 -400"></path>
+  <path class="canal-edge" d="M-400 980L250 330H470L1200 -400"></path>
   <g class="far-lines">
-    <path d="M0 144H216L396 324V864"></path>
-    <path d="M1008 252H828L648 432H324L108 648V864"></path>
+    <path class="behind-text" d="M0 144H216L396 324V864"></path>
+    <path d="M3024 252H828L648 432H324L108 648V864"></path>
     <path d="M612 0V216L792 396V864"></path>
-    <path d="M0 756H504L684 576H1008"></path>
+    <path d="M-2016 756H504L684 576H3024"></path>
   </g>
   <g class="far-stops">
     {[[216, 144], [396, 468], [396, 648], [828, 252], [504, 432], [324, 432], [612, 108], [792, 540], [792, 720], [504, 756], [684, 576], [900, 576], [252, 756]].map(([cx, cy]) => (
-      <circle cx={cx} cy={cy} r="4" />
+      <circle class:list={{ 'behind-text': cx === 216 }} cx={cx} cy={cy} r="4" />
     ))}
   </g>
   </g>

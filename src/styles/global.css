@@ -105,6 +105,10 @@ code { font-family: var(--mono); font-size: 0.86em; font-stretch: 75%; overflow-
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .wrap { width: min(100% - 2rem, 75rem); margin-inline: auto; }
+/* One container for the header, the home page and the footer. */
+@media (min-width: 62.5rem) {
+  .wrap { width: min(100% - 4rem, var(--container, 100rem)); }
+}
 
 .button {
   display: inline-flex;
