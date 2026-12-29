@@ -1,0 +1,45 @@
+/* One drawing style for every map: the home page city, the lesson cards and the lesson diagram. */
+.netmap text { fill: var(--ink); font-size: 13px; }
+.netmap .area { fill: var(--muted); font-size: 13px; font-weight: 600; }
+
+.netmap .cluster { fill: none; stroke: var(--line); stroke-width: 1.500; stroke-dasharray: 3 6; stroke-linecap: round; }
+.netmap .node { stroke: var(--node-edge); stroke-width: 1.500; }
+.netmap .plate { fill: var(--plate); stroke: var(--node-edge); stroke-width: 1; }
+
+.netmap .track, .netmap .track-edge, .netmap .glow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.netmap .track { stroke: var(--track); stroke-width: 5.500; }
+.netmap .track-edge { stroke: var(--bg); stroke-width: 9; opacity: 0.75; }
+.netmap .glow { stroke: var(--track); stroke-width: 12; opacity: var(--glow); }
+.netmap .plain { stroke-width: 3; stroke-dasharray: 1 7; }
+.netmap .blue { --track: var(--line-blue); }
+.netmap .green { --track: var(--line-green); }
+.netmap .violet { --track: var(--line-violet); }
+.netmap .pink { --track: var(--line-pink); }
+.netmap .plain { --track: var(--muted); }
+.netmap .closed .track { stroke-dasharray: 1 12; }
+.netmap .glow.closed { opacity: 0; }
+
+.netmap .halo { fill: var(--bg); }
+.netmap .pulse { fill: none; stroke: var(--packet); stroke-width: 3; opacity: 0; }
+.netmap .own circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2.500; }
+.netmap .own path { fill: none; stroke: var(--ink); stroke-width: 1.800; stroke-linecap: round; }
+.netmap .pill { fill: var(--pill); stroke: var(--node-edge); stroke-width: 1; }
+.netmap .name, .netmap .detail { text-anchor: middle; }
+.netmap .name { font-weight: 600; }
+.netmap .detail { fill: var(--muted); font-size: 12.5px; }
+.netmap .ip { font-family: var(--mono); font-stretch: 75%; }
+.netmap .cross { display: none; fill: none; stroke: var(--ink); stroke-width: 3.500; stroke-linecap: round; }
+.netmap [data-state='closed'] image { opacity: 0.25; filter: grayscale(1); }
+.netmap [data-state='closed'] .cross { display: block; }
+.netmap [data-state='closed'] .detail { text-decoration: line-through; }
+.netmap [data-state='opening'] image { opacity: 0.45; }
+.netmap [data-state='opening'] .halo { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 5; }
+
+.netmap .gate path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.netmap .gate .shut { stroke-width: 6; opacity: 0; }
+.netmap .gate[data-state='blocked'] path { stroke: var(--stop); opacity: 1; }
+
+.netmap .packet path { fill: none; stroke: var(--packet); stroke-linecap: round; stroke-linejoin: round; }
+.netmap .packet .trail { stroke-width: 3; }
+.netmap .packet .head { stroke-width: 8; }
+.netmap .packet.blocked path { stroke: var(--stop); }

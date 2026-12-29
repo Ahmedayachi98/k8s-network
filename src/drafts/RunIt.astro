@@ -1,0 +1,106 @@
+---
+import { ips } from '../components/city/layouts';
+import { withBase } from '../data/url';
+
+// Draft: not on the site for now.
+const [web0, web1, web2] = ips.web;
+const newIp = '10.244.2.24';
+const pod = 'web-7c5d8bf9f7-q8zlk';
+const list = 'kubectl get endpointslices -l kubernetes.io/service-name=web';
+---
+
+<section id="run" aria-labelledby="run-title">
+  <h2 id="run-title">See it, break it, run it</h2>
+
+  <div class="columns">
+    <ol>
+      <li>
+        <h3>See it</h3>
+        <p>Watch the packets on the map. The Service sends each one to a ready Pod.</p>
+        <a href="#hero">Go to the map</a>
+      </li>
+      <li>
+        <h3>Break it</h3>
+        <p>Press “Delete a Pod”. Its line closes, and a new Pod arrives with a new IP.</p>
+        <a href={withBase('lessons/service/')}>Learn why in the lesson</a>
+      </li>
+      <li>
+        <h3>Run it</h3>
+        <p>Do the same with kubectl. Use a local practice cluster, never a work cluster.</p>
+        <a href={`${withBase('lessons/service/')}#step-4`}>Get all the commands</a>
+      </li>
+    </ol>
+
+    <figure>
+      <div class="terminal">
+        <div class="top" aria-hidden="true"><svg viewBox="0 0 20 16" width="20" height="16"><path d="M2 3l5 5-5 5M10 13h8" /></svg>practice cluster</div>
+        {/* It scrolls sideways on phones, so it needs keyboard focus. */}
+        <pre tabindex="0" role="region" aria-label="Example terminal session"><code><i># Check that this is your practice cluster</i>
+<b>kubectl config current-context</b>
+kind-kind
+
+<i># See it: one Service, three Pod IPs</i>
+<b>kubectl get service web</b>
+NAME   TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   <em>{ips.webService}</em>   &lt;none&gt;        80/TCP    2m
+<b>{list}</b>
+NAME        ADDRESSTYPE   PORTS   ENDPOINTS                             AGE
+web-x7k2p   IPv4          80      {web0},{web1},<s>{web2}</s>   2m
+
+<i># Break it: delete the Pod on node 2</i>
+<b>kubectl delete pod {pod}</b>
+pod "{pod}" deleted from default namespace
+
+<i># Look again: a new Pod IP, the same Service IP</i>
+<b>{list}</b>
+NAME        ADDRESSTYPE   PORTS   ENDPOINTS                             AGE
+web-x7k2p   IPv4          80      {web0},{web1},<mark>{newIp}</mark>   3m
+<b>kubectl get service web</b>
+NAME   TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   <em>{ips.webService}</em>   &lt;none&gt;        80/TCP    3m</code></pre>
+      </div>
+      <figcaption>Example output. The names, IPs and times will be different in your cluster.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  section { padding-block: 3rem 2rem; }
+  h2 { margin: 0 0 1.75rem; font-size: 2.25rem; }
+  .columns { display: grid; gap: 2rem; }
+  .columns > * { min-width: 0; }
+
+  ol { margin: 0; padding: 0; list-style: none; }
+  li { position: relative; padding: 0 0 1.75rem 2.75rem; }
+  /* Three stops on one line. */
+  li::before { content: ''; position: absolute; top: 0.4rem; left: 0; z-index: 1; width: 1.35rem; height: 1.35rem; border: 4px solid var(--ink); border-radius: 50%; background: var(--bg); }
+  li:not(:last-child)::after { content: ''; position: absolute; top: 1rem; bottom: -1rem; left: 0.5rem; width: 0.35rem; background: var(--line-blue); }
+  li:last-child { padding-bottom: 0; }
+  h3 { margin: 0 0 0.35rem; font-size: 1.4rem; }
+  li p { max-width: 26rem; margin: 0; color: var(--muted); line-height: 1.5; }
+  li a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+
+  figure { margin: 0; }
+  /* The terminal stays dark in both themes. */
+  .terminal { overflow: hidden; border: 1px solid #34506e; border-radius: 1rem; background: #0a1523; color: #c3d0dc; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / var(--shadow)); }
+  .top { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; border-bottom: 1px solid #34506e; background: #14253a; color: #f4f1e8; font-size: 0.875rem; font-weight: 600; }
+  .top path { fill: none; stroke: #7dbbff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  pre { margin: 0; padding: 1.1rem; overflow-x: auto; font-size: 0.8125rem; line-height: 1.65; }
+  pre:focus-visible { outline-color: #7dbbff; outline-offset: -4px; border-radius: 0 0 1rem 1rem; }
+  code { font-size: 1em; overflow-wrap: normal; }
+  b { color: #fff; font-weight: 600; }
+  b::before { content: '$ '; color: #7dbbff; }
+  i { color: #a9b9c9; font-style: normal; }
+  em { color: #7dbbff; font-style: normal; font-weight: 600; }
+  s { color: #ff9a94; text-decoration: none; font-weight: 600; }
+  mark { background: none; color: #3fd08a; font-weight: 600; }
+  figcaption { margin-top: 0.85rem; color: var(--muted); font-size: 0.9rem; }
+
+  @media (min-width: 53rem) {
+    .columns { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+  }
+  @media (min-width: 80rem) {
+    h2 { font-size: 2.75rem; }
+    .columns { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 4rem; }
+  }
+</style>

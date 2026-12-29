@@ -1,0 +1,111 @@
+---
+import { lessonPath, lessons, parts } from '../data/lessons';
+import { withBase } from '../data/url';
+
+// An open lesson without a page would be a broken link on the public site.
+const pages = Object.keys(import.meta.glob('../pages/lessons/*.astro', { query: '?raw' }));
+for (const { status, slug, title } of lessons) {
+  if (status !== 'open' || pages.includes(`../pages/lessons/${slug}.astro`)) continue;
+  const problem = `"${title}" is open, but src/pages/lessons/${slug}.astro does not exist.`;
+  if (import.meta.env.PROD) throw new Error(problem);
+  console.warn(problem);
+}
+---
+
+<section id="course" class="wrap" aria-labelledby="course-title">
+  <h2 id="course-title">The course</h2>
+  <p class="lead">{lessons.length} lessons in {parts.length} parts, from one Pod to the whole network.</p>
+
+  {
+    parts.map((part) => (
+      <section class={`part ${part.colour}`} id={`part-${part.number}`} aria-labelledby={`part-${part.number}-title`}>
+        <header>
+          <span class="line">Part {part.number}</span>
+          <h3 id={`part-${part.number}-title`}>{part.title}</h3>
+          <p>{part.summary}</p>
+        </header>
+        <ol>
+          {lessons.filter((lesson) => lesson.part === part.number).map((lesson) => {
+            const path = lessonPath(lesson);
+            return (
+              <li class:list={{ open: path }} value={lesson.number}>
+                <span class="stop" aria-hidden="true">{lesson.number}</span>
+                <div>
+                  <h4>{lesson.title}</h4>
+                  <p>{lesson.summary}</p>
+                </div>
+                {path
+                  ? <a class="button primary" href={withBase(path)}>Start<span class="visually-hidden">: {lesson.title}</span></a>
+                  : <span class="tag">Coming soon</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))
+  }
+</section>
+
+<style>
+  #course { padding-block: 3.5rem 2rem; }
+  h2 { margin: 0; font-size: 2.25rem; }
+  .lead { margin: 0.5rem 0 2rem; color: var(--muted); }
+
+  .green { --part: var(--line-green); }
+  .blue { --part: var(--line-blue); }
+  .violet { --part: var(--line-violet); }
+  .pink { --part: var(--line-pink); }
+
+  .part { display: grid; gap: 1.5rem; padding: 1.5rem 1rem; border: 1px solid var(--node-edge); border-radius: 1.25rem; background: var(--card); }
+  .part + .part { margin-top: 1.25rem; }
+  .line { display: inline-block; padding: 0.3rem 0.75rem; border-radius: 0.4rem; background: var(--part); color: var(--bg); font-size: 0.9rem; font-weight: 700; line-height: 1.2; }
+  h3 { margin: 0.75rem 0 0.4rem; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.025em; }
+  header p { max-width: 24rem; margin: 0; color: var(--muted); line-height: 1.5; }
+
+  ol { margin: 0; padding: 0; list-style: none; }
+  li { position: relative; display: grid; grid-template-columns: 2.5rem 1fr; align-items: start; gap: 0.5rem 1rem; padding: 0.9rem 0; }
+  /* The line of this part runs through its lessons. */
+  li:not(:last-child)::before { content: ''; position: absolute; top: 2rem; bottom: -2rem; left: 1.0625rem; width: 0.375rem; background: var(--part); }
+  .stop {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 4px solid var(--part);
+    border-radius: 50%;
+    background: var(--card);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  h4 { margin: 0.15rem 0 0.25rem; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+  li p { margin: 0; color: var(--muted); font-size: 0.975rem; line-height: 1.45; }
+  .tag { grid-column: 2; justify-self: start; padding: 0.2rem 0.65rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; white-space: nowrap; }
+
+  .open { z-index: 1; margin: 0.25rem 0 0.75rem; }
+  .open > * { position: relative; }
+  .open::after { content: ''; position: absolute; inset: 0 -0.5rem; border: 2px solid var(--part); border-radius: 1rem; background: var(--bg); z-index: -1; }
+  .open:not(:last-child)::before { bottom: -1.7rem; }
+  .open .stop { background: var(--part); color: var(--bg); }
+  .open h4 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+  .open p { color: var(--ink); }
+  .open .button { grid-column: 1 / -1; margin-top: 0.5rem; }
+
+  @media (min-width: 40rem) {
+    .part { padding: 1.75rem; }
+    li { grid-template-columns: 2.5rem 1fr auto; }
+    .tag, .open .button { grid-column: auto; margin-top: 0; align-self: center; }
+    .open::after { inset-inline: -0.9rem; }
+  }
+  @media (min-width: 53rem) {
+    .part { grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; }
+  }
+  @media (min-width: 80rem) {
+    h2 { font-size: 2.75rem; }
+    .part { grid-template-columns: 22rem minmax(0, 1fr); gap: 4rem; padding: 2.25rem 2.5rem; }
+    h3 { font-size: 1.9rem; }
+    h4 { font-size: 1.2rem; }
+    .open h4 { font-size: 1.5rem; }
+  }
+</style>

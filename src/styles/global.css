@@ -1,71 +1,145 @@
-:root {
-  color-scheme: light dark;
-  --bg: #f4f7f6;
-  --surface: #ffffff;
-  --ink: #13231f;
-  --muted: #4d615b;
-  --line: #c9d5d1;
-  --accent: #0b6457;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcefeb;
-  --packet: #c2410c;
-  --warn: #8a5300;
-  --warn-soft: #fff1d6;
-  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'DejaVu Sans Mono', Menlo, monospace;
+/* Only the Latin files are used, straight from the npm packages, so nothing loads from another site. */
+@font-face {
+  font-family: 'Lexend';
+  src: url('@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('@fontsource-variable/martian-mono/files/martian-mono-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1816;
-    --surface: #172320;
-    --ink: #e6efec;
-    --muted: #a3b7b0;
-    --line: #344641;
-    --accent: #6fd3c0;
-    --accent-ink: #08201b;
-    --accent-soft: #1d3a34;
-    --packet: #ff9d5c;
-    --warn: #f5c26b;
-    --warn-soft: #3a2c12;
-  }
+:root {
+  color-scheme: dark;
+  --header: 4.25rem;
+  --card: #122236;
+  --bg: #0d1a2b;
+  --surface: #16273b;
+  --zone: #18293e;
+  --ink: #f4f1e8;
+  --muted: #a9b9c9;
+  --line: #3a5069;
+  --line-blue: #4da3ff;
+  --line-green: #3fd08a;
+  --line-pink: #ff6fae;
+  --line-violet: #b78bff;
+  /* Orange is only for the moving packet. */
+  --packet: #ff8a1f;
+  --stop: #ff5a52;
+  --street: #1a2e46;
+  --block: #182d47;
+  --water: #123455;
+  --far-line: #2c4763;
+  --node-top: rgb(38 63 94 / 0.9);
+  --node: rgb(22 39 61 / 0.9);
+  --node-edge: #34506e;
+  --plate: rgb(33 55 82 / 0.72);
+  --pill: #0a1523;
+  --glow: 0.5;
+  --shadow: 0.5;
+  --accent: #7dbbff;
+  --accent-ink: #0d1a2b;
+  --accent-soft: #18293e;
+  --warn: #f4f1e8;
+  --warn-soft: #18293e;
+  --mono: 'Martian Mono', ui-monospace, 'DejaVu Sans Mono', monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --card: #ffffff;
+  --bg: #f8f9f5;
+  --surface: #ffffff;
+  --zone: #e6ebec;
+  --ink: #13202e;
+  --muted: #475767;
+  --line: #a9b6bf;
+  --line-blue: #0b66d0;
+  --line-green: #0a8052;
+  --line-pink: #cf2470;
+  --line-violet: #7a3fd0;
+  --packet: #d95500;
+  --stop: #c8201c;
+  --street: #dfe6e5;
+  --block: #e3eae9;
+  --water: #dcebf3;
+  --far-line: #cdd8db;
+  --node-top: rgb(255 255 255 / 0.95);
+  --node: rgb(243 247 249 / 0.92);
+  --node-edge: #b9c7ce;
+  --plate: rgb(226 234 240 / 0.8);
+  --pill: #ffffff;
+  --glow: 0.22;
+  --shadow: 0.14;
+  --accent: #0b5cbc;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6ebec;
+  --warn: #13202e;
+  --warn-soft: #e6ebec;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Links must not land under the sticky header. */
+html { scroll-padding-top: calc(var(--header) + 1rem); }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 1.0625rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 1.0625rem/1.6 'Lexend', system-ui, sans-serif;
 }
 
 a { color: var(--accent); text-underline-offset: 0.18em; }
 h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
-code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
+h1, h2 { font-weight: 800; letter-spacing: -0.03em; }
+code { font-family: var(--mono); font-size: 0.86em; font-stretch: 75%; overflow-wrap: anywhere; }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-.wrap { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+.wrap { width: min(100% - 2rem, 75rem); margin-inline: auto; }
 
 .button {
-  min-height: 2.75rem;
-  padding: 0.55rem 1.1rem;
-  border: 2px solid var(--accent);
-  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.4rem;
+  border: 3px solid var(--ink);
+  border-radius: 2rem;
   background: transparent;
-  color: var(--accent);
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
 }
-.button.primary { background: var(--accent); color: var(--accent-ink); }
+.button.primary, .button:hover { background: var(--ink); color: var(--bg); }
+.button.primary:hover { background: transparent; color: var(--ink); }
 .button:disabled, .button[aria-disabled='true'] {
   border-color: var(--line);
   background: transparent;
   color: var(--muted);
   cursor: not-allowed;
+}
+.button.stacked { flex-direction: column; }
+.button small { font-size: 0.85rem; font-weight: 400; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 [hidden] { display: none !important; }

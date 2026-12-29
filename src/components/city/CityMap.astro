@@ -1,0 +1,144 @@
+---
+import type { District } from './layouts';
+import { layouts } from './layouts';
+import CityBackground from '../map/CityBackground.astro';
+import Station from '../map/Station.astro';
+import { lessonOf } from '../../data/lessons';
+
+const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy'];
+---
+
+<div class="map netmap" data-map>
+  <div class="background"><CityBackground /></div>
+
+  {
+    layouts.map((map) => (
+      <div class={`layout ${map.name}`} data-layout style={`--ratio: ${map.width} / ${map.height}`}>
+        {/* Still parts, with soft shadows and glows. */}
+        <svg viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
+          <defs>
+            <filter id={`shadow-${map.name}`} x="-10%" y="-10%" width="120%" height="130%">
+              <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="var(--shadow)" />
+            </filter>
+            <filter id={`glow-${map.name}`} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width} height={map.height}>
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+            <linearGradient id={`node-${map.name}`} x2="0" y2="1">
+              <stop stop-color="var(--node-top)" />
+              <stop offset="1" stop-color="var(--node)" />
+            </linearGradient>
+          </defs>
+
+          <path class="cluster" d={map.cluster} />
+          <text class="area" x={map.clusterLabel[0]} y={map.clusterLabel[1]}>Cluster</text>
+          {map.nodes.map((node) => (
+            <g data-in="pods service dns types policy">
+              <path class="node" d={node.d} fill={`url(#node-${map.name})`} filter={`url(#shadow-${map.name})`} />
+              <text class="area" x={node.label[0]} y={node.label[1]}>{node.name}</text>
+            </g>
+          ))}
+          {map.plates.map(({ district, box: [x, y, width, height] }) => (
+            <rect class="plate" data-in={district} data-plate={district} x={x} y={y} width={width} height={height} rx="14" />
+          ))}
+
+          <g filter={`url(#glow-${map.name})`}>
+            {map.tracks.map((track) => track.colour !== 'plain' && (
+              <path class={`glow ${track.colour}`} data-in={track.in.join(' ')} data-web={track.web} d={track.d} />
+            ))}
+          </g>
+          {map.tracks.map((track) => (
+            <g data-in={track.in.join(' ')} data-web={track.web}>
+              <path class="track-edge" d={track.d} />
+              <path class={`track ${track.colour}`} d={track.d} />
+            </g>
+          ))}
+        </svg>
+
+        {/* Moving parts. There are no filters here, so it stays smooth. */}
+        <svg class="live" viewBox={`0 0 ${map.width} ${map.height}`} data-live>
+          <defs>
+            {Object.entries(map.routes).map(([name, d]) => <path data-route={name} d={d} />)}
+          </defs>
+          <g data-packets aria-hidden="true" />
+
+          <g aria-hidden="true">
+            <g class="gate" data-gate data-in="policy" transform={`translate(${map.gate.x} ${map.gate.y}) rotate(${map.gate.angle})`}>
+              <path d="M-15 0H-8M8 0H15" />
+              <path class="shut" d="M-8 0H8" />
+            </g>
+
+            {map.stations.map(({ in: districts, ...station }) => (
+              <Station station={station} in={districts.join(' ')} pod={/^web(\d)$/.exec(station.id)?.[1]} />
+            ))}
+          </g>
+
+          {/* Lesson numbers. A filled number is an open lesson. */}
+          <g aria-hidden="true">
+            {order.map((district) => {
+              const { number, status } = lessonOf(district);
+              const [x, y] = map.badges[district];
+              return (
+                <g class:list={['badge', { open: status === 'open' }]} data-in={district} data-badge={district} transform={`translate(${x} ${y})`}>
+                  <circle r="10" />
+                  <text y="4.300">{number}</text>
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Invisible areas for the mouse, touch and keyboard, in lesson order. */}
+          <g>
+            {order.map((district) => (
+              <g class="hit" data-hit={district} role="button" tabindex="0" aria-pressed="false" aria-label={`Show on the map: lesson ${lessonOf(district).number}, ${lessonOf(district).title}`}>
+                {district === 'pods'
+                  ? map.nodes.map((node) => <path d={node.d} />)
+                  : map.plates.filter((plate) => plate.district === district).map(({ box: [x, y, width, height] }) => (
+                      <rect x={x} y={y} width={width} height={height} rx="14" />
+                    ))}
+              </g>
+            ))}
+          </g>
+        </svg>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .map { position: relative; }
+  .background { position: absolute; inset: 0; }
+  /* The streets reach up to the header. */
+  @media (min-width: 53rem) {
+    .background { inset: -1rem 0 -1.75rem; }
+  }
+  .layout { position: relative; display: none; aspect-ratio: var(--ratio); }
+  .layout svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .phone { display: block; }
+  @media (min-width: 53rem) {
+    .phone { display: none; }
+    .medium { display: block; }
+  }
+  @media (min-width: 80rem) {
+    .medium { display: none; }
+    .wide { display: block; }
+  }
+
+  .badge circle { fill: var(--pill); stroke: var(--ink); stroke-width: 1.500; }
+  .badge text { font-size: 12.5px; font-weight: 700; text-anchor: middle; }
+  .badge.open circle { fill: var(--ink); }
+  .badge.open text { fill: var(--bg); }
+
+  .hit { cursor: pointer; pointer-events: all; }
+  .hit rect, .hit path { fill: transparent; stroke: transparent; stroke-width: 2.500; }
+  .hit:focus { outline: none; }
+  .hit:focus-visible rect, .hit:focus-visible path { stroke: var(--accent); }
+
+  [data-in] { transition: opacity 0.25s; }
+  .map[data-lit] [data-in]:not(:global(.lit)) { opacity: 0.16; }
+  .map[data-lit] :global(.packet:not(.lit)) { opacity: 0.12; }
+  .map[data-lit] .plate:global(.lit) { stroke: var(--ink); stroke-width: 1.500; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-in] { transition: none; }
+  }
+</style>

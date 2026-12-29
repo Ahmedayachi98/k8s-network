@@ -1,0 +1,146 @@
+---
+import Station from './Station.astro';
+import type { Scene } from './scenes';
+import { pillSize } from './station';
+
+interface Props {
+  scene: Scene;
+  /** Packets move with CSS only. Leave this out when a script moves them. */
+  moving?: boolean;
+}
+const { scene, moving = false } = Astro.props;
+const { name, width, height, cluster, areas = [], nodes = [], plates = [], tracks, trips, stations, notes = [], gates = [], list } = scene;
+const viewBox = `0 0 ${width} ${height}`;
+
+/** Length of a path that only has M, L, H and V commands. */
+function length(d: string): number {
+  let x = 0;
+  let y = 0;
+  let total = 0;
+  for (const [, command, values] of d.matchAll(/([MLHV])([-\d. ]+)/g)) {
+    const [a = 0, b = 0] = values!.split(' ').map(Number);
+    const [nextX, nextY] = command === 'H' ? [a, y] : command === 'V' ? [x, a] : [a, b];
+    if (command !== 'M') total += Math.hypot(nextX - x, nextY - y);
+    [x, y] = [nextX, nextY];
+  }
+  return total;
+}
+const packets = trips.map((trip) => {
+  const end = length(trip.d) - (trip.blocked ? 7 : 23);
+  return { ...trip, end, seconds: Math.max(2.4, end / 75) };
+});
+---
+
+<div class="scene" style={`--ratio: ${width} / ${height}`}>
+  <svg viewBox={viewBox} aria-hidden="true">
+    <defs>
+      <filter id={`shadow-${name}`} x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="var(--shadow)"></feDropShadow>
+      </filter>
+      <filter id={`glow-${name}`} filterUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+        <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+      </filter>
+      <linearGradient id={`node-${name}`} x2="0" y2="1">
+        <stop stop-color="var(--node-top)"></stop>
+        <stop offset="1" stop-color="var(--node)"></stop>
+      </linearGradient>
+    </defs>
+
+    {cluster && <path class="cluster" d={cluster} />}
+    {nodes.map((d) => <path class="node" d={d} fill={`url(#node-${name})`} filter={`url(#shadow-${name})`} />)}
+    {plates.map(([x, y, w, h]) => <rect class="plate" x={x} y={y} width={w} height={h} rx="14" />)}
+    {areas.map(({ text, x, y }) => <text class="area" x={x} y={y}>{text}</text>)}
+
+    <g filter={`url(#glow-${name})`}>
+      {tracks.map(({ d, colour, pod }) => colour !== 'plain' && <path class={`glow ${colour}`} data-track={pod} d={d} />)}
+    </g>
+    {tracks.map(({ d, colour, pod }) => (
+      <g data-track={pod}>
+        <path class="track-edge" d={d} />
+        <path class={`track ${colour}`} d={d} />
+      </g>
+    ))}
+  </svg>
+
+  <svg viewBox={viewBox} aria-hidden="true">
+    <defs>{!moving && trips.map(({ d }, i) => <path data-route={i} d={d} />)}</defs>
+    <g data-packets>
+      {moving && packets.map(({ d, delay, blocked, end, seconds }) => (
+        <g class:list={['packet', { stops: blocked }]} style={`--end: ${-end}; --trail-end: ${30 - end}; --time: ${seconds.toFixed(1)}s; --delay: ${delay}s`}>
+          <path class="trail" d={d} stroke-dasharray="37 2000" />
+          <path class="head" d={d} stroke-dasharray="7 2000" />
+        </g>
+      ))}
+    </g>
+    {gates.map(({ x, y, angle, closed }) => (
+      <g class="gate" data-state={closed ? 'blocked' : 'open'} transform={`translate(${x} ${y}) rotate(${angle})`}>
+        <path d="M-15 0H-8M8 0H15" />
+        <path class="shut" d="M-8 0H8" />
+      </g>
+    ))}
+    {stations.map(({ pod, ...station }) => <Station station={station} pod={pod} />)}
+    {notes.map((note) => {
+      const size = pillSize(note.detail && note.state ? { ...note, detail: 'Not ready' } : note);
+      return (
+        <g class="note" transform={`translate(${note.x} ${note.y})`}>
+          <rect class="pill" x={-size.width / 2} y={-size.height / 2} width={size.width} height={size.height} rx="8" />
+          <text class="name code" y={note.detail ? -3 : 4.5}>{note.name}</text>
+          {note.detail && <text class="detail" y="12" data-label={note.state}>{note.detail}</text>}
+        </g>
+      );
+    })}
+    {list && (
+      <g transform={`translate(${list.box[0]} ${list.box[1]})`}>
+        <rect class="pill" width={list.box[2]} height={list.box[3]} rx="14" />
+        <text class="title" x="18" y="29">{list.title}</text>
+        <path class="rule" d={`M0 44H${list.box[2]}`} />
+        {list.rows.map((ip, i) => (
+          <g transform={`translate(18 ${74 + i * 30})`}>
+            <circle class="ready" cx="4" cy="-4" r="4" />
+            <text class="ip" x="18">{ip}</text>
+            <text class="detail end" x={list.box[2] - 36}>ready</text>
+          </g>
+        ))}
+      </g>
+    )}
+  </svg>
+</div>
+
+<style>
+  .scene { position: relative; aspect-ratio: var(--ratio); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .code { font-family: var(--mono); font-size: 12px; font-stretch: 75%; }
+  .title { font-weight: 600; }
+  .rule { stroke: var(--node-edge); }
+  .ready { fill: var(--line-green); }
+  :global(.netmap) .end { text-anchor: end; }
+
+  /* Without motion, packets wait part of the way along the line. */
+  .head { stroke-dashoffset: calc(var(--end) * 0.55); }
+  .trail { stroke-dashoffset: calc(var(--end) * 0.55 + 30); }
+  .stops .head { stroke-dashoffset: var(--end); }
+  .stops .trail { stroke-dashoffset: var(--trail-end); }
+  :global(.netmap) .stops path { stroke: var(--stop); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .packet path { animation: head var(--time) var(--delay) linear infinite both; }
+    :global(html.js) .packet .trail { animation-name: trail; }
+    :global(html.js) .stops .head { animation-name: head-stop; }
+    :global(html.js) .stops .trail { animation-name: trail-stop; }
+    :global([data-paused]) .packet path { animation-play-state: paused !important; }
+  }
+  @keyframes head { from { stroke-dashoffset: -16; } 85%, to { stroke-dashoffset: var(--end); } }
+  @keyframes trail { from { stroke-dashoffset: 14; } 85%, to { stroke-dashoffset: var(--trail-end); } }
+  @keyframes head-stop {
+    from { stroke-dashoffset: -16; stroke: var(--packet); }
+    55% { stroke-dashoffset: var(--end); stroke: var(--packet); }
+    56%, 92% { stroke-dashoffset: var(--end); stroke: var(--stop); opacity: 1; }
+    to { stroke-dashoffset: var(--end); stroke: var(--stop); opacity: 0; }
+  }
+  @keyframes trail-stop {
+    from { stroke-dashoffset: 14; stroke: var(--packet); }
+    55% { stroke-dashoffset: var(--trail-end); stroke: var(--packet); }
+    56%, 92% { stroke-dashoffset: var(--trail-end); stroke: var(--stop); opacity: 1; }
+    to { stroke-dashoffset: var(--trail-end); stroke: var(--stop); opacity: 0; }
+  }
+</style>
