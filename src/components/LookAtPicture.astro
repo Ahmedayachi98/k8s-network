@@ -1,0 +1,47 @@
+---
+// On narrow screens the diagram is above the text, so the whole box links up to it.
+// On wide screens the diagram is already beside the text, so there is no link.
+---
+
+<p class="look needs-js">
+  <strong class="wide">Look at the picture:</strong>
+  <a class="narrow" href="#service-diagram" data-to-picture><span aria-hidden="true">↑ </span>Look at the picture:</a>
+  <slot />
+</p>
+
+<script>
+  const picture = document.querySelector<HTMLElement>('#service-diagram');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const link of document.querySelectorAll('[data-to-picture]')) {
+    link.addEventListener('click', (event) => {
+      if (!picture) return;
+      // The URL hash holds the current step, so scroll without changing it.
+      event.preventDefault();
+      picture.focus({ preventScroll: true });
+      picture.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
+    });
+  }
+</script>
+
+<style>
+  .look {
+    position: relative;
+    max-width: 38rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--accent-soft);
+  }
+  .narrow { font-weight: 700; }
+  /* The link covers the whole box, so the full box can be tapped. */
+  .narrow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .narrow:focus-visible { outline: none; }
+  .look:has(.narrow:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .wide { display: none; }
+  @media (min-width: 56rem) {
+    .wide { display: inline; }
+    .narrow { display: none; }
+  }
+</style>

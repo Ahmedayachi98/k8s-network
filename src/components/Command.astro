@@ -1,0 +1,20 @@
+---
+interface Props {
+  code: string;
+}
+---
+
+<pre tabindex="0"><code>{Astro.props.code}</code></pre>
+
+<style>
+  pre {
+    margin: 0.5rem 0 1rem;
+    padding: 0.75rem 0.9rem;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    line-height: 1.5;
+  }
+  code { overflow-wrap: normal; }
+</style>

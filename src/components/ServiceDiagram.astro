@@ -1,0 +1,95 @@
+---
+// The first frame is plain SVG, so the picture also works without JavaScript.
+const pods = [
+  { x: 8, ip: '10.244.1.11' },
+  { x: 126, ip: '10.244.2.12' },
+  { x: 244, ip: '10.244.3.13' },
+];
+---
+
+<figure id="service-diagram" tabindex="-1" aria-label="Service diagram">
+  <svg viewBox="0 0 360 372" role="img" aria-labelledby="diagram-title diagram-desc">
+    <title id="diagram-title">A client reaches Pods through a Service</title>
+    <desc id="diagram-desc">
+      The client sends each request to the Service. The Service passes it to one of three Pods that is ready.
+    </desc>
+
+    <path class="wire" data-wire="client" d="M180 58V122"></path>
+    {pods.map(({ x }) => <path class="wire" data-wire="pod" d={`M180 200L${x + 54} 262`} />)}
+
+    <g class="client">
+      <rect x="120" y="10" width="120" height="48" rx="24"></rect>
+      <text class="name" x="180" y="40">Client</text>
+    </g>
+
+    <g class="service">
+      <rect x="85" y="122" width="190" height="78" rx="10"></rect>
+      <text class="name" x="180" y="145">Service: web</text>
+      <text class="ip" x="180" y="166">10.96.0.20</text>
+      <text class="small" x="180" y="187">finds Pods with app=web</text>
+    </g>
+
+    {
+      pods.map(({ x, ip }) => (
+        <g class="pod" data-state="ready">
+          <rect x={x} y="262" width="108" height="100" rx="10" />
+          <text class="name" x={x + 54} y="285">Pod</text>
+          <text class="ip" x={x + 54} y="306" data-ip>{ip}</text>
+          <text class="small" x={x + 54} y="326">app=web</text>
+          <text class="state" x={x + 54} y="349" data-label>✓ Ready</text>
+        </g>
+      ))
+    }
+
+    <circle class="dot" r="8" cx="180" cy="58" visibility="hidden"></circle>
+  </svg>
+
+  <div class="controls needs-js">
+    <button class="button primary" type="button" data-delete>Delete a Pod</button>
+    <button class="button" type="button" data-pause>Pause</button>
+  </div>
+  <p class="status needs-js" role="status">All 3 Pods are ready. Each one can get traffic.</p>
+  <figcaption>The IP addresses are examples. Real changes can be faster or slower.</figcaption>
+</figure>
+
+<script>
+  import { startDiagram } from './service-diagram';
+
+  const root = document.querySelector<HTMLElement>('#service-diagram');
+  if (root) startDiagram(root);
+</script>
+
+<style>
+  figure { margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); }
+  figure:focus { outline: none; }
+  svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
+
+  rect { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+  text { fill: var(--ink); text-anchor: middle; font-size: 13px; }
+  .name { font-size: 15px; font-weight: 700; }
+  .ip { font-family: var(--mono); }
+  .small { fill: var(--muted); font-size: 12.5px; }
+  .service rect { fill: var(--accent-soft); stroke: var(--accent); }
+
+  .wire { fill: none; stroke: var(--line); stroke-width: 2.5; }
+  .wire.active { stroke: var(--packet); stroke-width: 4; }
+  .wire.off { stroke-dasharray: 4 6; }
+  .dot { fill: var(--packet); stroke: var(--surface); stroke-width: 2; }
+
+  .pod { transition: opacity 0.3s; }
+  .pod[data-state='ready'] rect { stroke: var(--accent); }
+  .pod[data-state='ready'] .state { fill: var(--accent); font-weight: 700; }
+  .pod[data-state='starting'] rect { fill: var(--warn-soft); stroke: var(--warn); stroke-dasharray: 6 4; }
+  .pod[data-state='starting'] .state { fill: var(--warn); font-weight: 700; }
+  .pod[data-state='gone'] { opacity: 0; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 1rem; }
+  .controls .button { flex: 1 1 auto; max-width: 12rem; padding-inline: 0.75rem; white-space: nowrap; }
+  /* Room for two lines, so the page does not jump when the message changes. */
+  .status { min-height: 3.2em; margin: 0.9rem 0 0.25rem; text-align: center; text-wrap: balance; }
+  figcaption { color: var(--muted); font-size: 0.875rem; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pod { transition: none; }
+  }
+</style>

@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import { lessons } from '../data/lessons';
+import { withBase } from '../data/url';
+
+const intro = 'Learn how traffic finds its way in Kubernetes, one small idea at a time.';
+---
+
+<Base title="Kubernetes Networking for Beginners" description={intro}>
+  <header>
+    <h1>Kubernetes Networking for Beginners</h1>
+    <p>{intro}</p>
+  </header>
+
+  <ol>
+    {
+      lessons.map(({ title, summary, path }) => (
+        <li class:list={{ open: path }}>
+          <h2>{path ? <a href={withBase(path)}>{title}</a> : title}</h2>
+          <p>{summary}</p>
+          {!path && <span class="soon">coming soon</span>}
+        </li>
+      ))
+    }
+  </ol>
+</Base>
+
+<style>
+  header { max-width: 40rem; padding-block: 1.5rem 2rem; }
+  h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 6vw, 3.25rem); letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--muted); font-size: 1.2rem; }
+
+  ol { max-width: 46rem; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h2 { margin: 0; font-size: 1.2rem; color: var(--muted); }
+  li p { grid-column: 1; margin: 0; color: var(--muted); }
+  .soon { grid-area: 1 / 2 / span 2; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+
+  .open { background: var(--accent-soft); }
+  .open p { color: var(--ink); }
+  /* The link covers the whole row, so the full row can be tapped. */
+  .open a::after { content: ''; position: absolute; inset: 0; }
+  .open a:focus-visible { outline: none; }
+  .open:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
