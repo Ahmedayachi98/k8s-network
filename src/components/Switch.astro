@@ -1,0 +1,24 @@
+---
+/** Two choices side by side, below a picture. The first one is on at the start. A script shows it in the right step. */
+interface Props {
+  legend: string;
+  options: { value: string; label: string }[];
+}
+const { legend, options } = Astro.props;
+---
+
+<fieldset data-modes hidden>
+  <legend class="visually-hidden">{legend}</legend>
+  {options.map(({ value, label }, i) => (
+    <label><input type="radio" name="mode" value={value} checked={i === 0} /><span>{label}</span></label>
+  ))}
+</fieldset>
+
+<style>
+  fieldset { display: flex; flex: 1 0 auto; margin: 0; padding: 0; border: 3px solid var(--ink); border-radius: 2rem; overflow: hidden; }
+  label { position: relative; flex: 1 0 auto; display: grid; cursor: pointer; }
+  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  label span { display: grid; place-items: center; min-height: 2.85rem; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+  input:checked + span { background: var(--ink); color: var(--bg); }
+  fieldset:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+</style>

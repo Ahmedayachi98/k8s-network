@@ -9,8 +9,10 @@ interface Props {
   steps: number;
   /** The picture changes with each step, so phones scroll back up to it. */
   pictureFirst?: boolean;
+  /** The picture has a wide version for large screens, so it gets more room than the text. */
+  widePicture?: boolean;
 }
-const { title, description, steps, pictureFirst = false } = Astro.props;
+const { title, description, steps, pictureFirst = false, widePicture = false } = Astro.props;
 ---
 
 <Base title={`${title} | Kubernetes Networking for Beginners`} description={description}>
@@ -18,7 +20,7 @@ const { title, description, steps, pictureFirst = false } = Astro.props;
     <nav aria-label="Course"><a href={`${withBase()}#course`}>All lessons</a></nav>
     <h1>{title}</h1>
 
-    <div class="lesson" data-picture-first={pictureFirst || undefined}>
+    <div class:list={['lesson', { 'wide-picture': widePicture }]} data-picture-first={pictureFirst || undefined}>
       <div class="picture" id="picture"><slot name="picture" /></div>
 
       <div id="steps">
@@ -109,5 +111,8 @@ const { title, description, steps, pictureFirst = false } = Astro.props;
   @media (min-width: 53rem) {
     .lesson { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
     .lesson .picture { position: sticky; top: calc(var(--header) + 1rem); }
+  }
+  @media (min-width: 75rem) {
+    .lesson.wide-picture { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 3rem; }
   }
 </style>

@@ -1,0 +1,179 @@
+---
+import type { CniLayout } from './cni-layouts';
+import { at, head, path, road, trip } from './cni-layouts';
+import { ips } from './city/layouts';
+import type { Box } from './map/station';
+
+/**
+ * Each part has the moment that lights it up in "data-from". Before that it is dim, or hidden with "data-hide".
+ * "data-again" lights it up once more. After "data-until" it is gone.
+ */
+interface Props {
+  layout: CniLayout;
+}
+const { layout } = Astro.props;
+const { room, root, container, notice, bridge } = layout;
+
+const parts: { box: Box; from: number; name: string; detail?: string; lands?: boolean }[] = [
+  { box: layout.api, from: 2, name: 'Kubernetes API' },
+  { box: layout.kubelet, from: 2, name: 'Kubelet', lands: true },
+  { box: layout.runtime, from: 3, name: 'Runtime', detail: 'containerd / CRI-O', lands: true },
+  { box: layout.cni, from: at.install, name: 'CNI plugin' },
+];
+const ends = [
+  { ...layout.eth0, name: 'eth0', from: at.eth0 },
+  { ...layout.veth, name: 'veth end', from: at.otherEnd },
+  { ...layout.nodeEth0, name: 'node eth0', from: at.callPlugin },
+];
+const wires = [
+  { d: path(layout.inside), from: at.packet },
+  { d: path(layout.cable), from: at.vethPair },
+  { d: path(layout.toNodeEth0), from: at.ipAndRoutes },
+  { d: path(layout.out), from: at.callPlugin },
+];
+const actions = [
+  { text: 'veth pair', from: at.vethPair },
+  { text: 'eth0 in the Pod', from: at.eth0 },
+  { text: 'other end on the node', from: at.otherEnd },
+  { text: 'IP and routes', from: at.ipAndRoutes },
+];
+---
+
+<svg class:list={['cni', layout.name]} viewBox={`0 0 ${layout.width} ${layout.height}`} data-map aria-hidden="true">
+  <g data-from="2">
+    <rect class="node-border" x={layout.node[0]} y={layout.node[1]} width={layout.node[2]} height={layout.node[3]} rx="22" />
+    <text class:list={['big', { end: layout.nodeLabel.end }]} x={layout.nodeLabel.at[0]} y={layout.nodeLabel.at[1]}>Node</text>
+  </g>
+
+  <g data-from={at.callPlugin}>
+    <rect class="space" x={root[0]} y={root[1]} width={root[2]} height={root[3]} rx="16" />
+    <text class="strong" x={layout.rootLabel[0]} y={layout.rootLabel[1]}>Root network namespace</text>
+  </g>
+  <g data-from="4" data-again="1" data-lands>
+    <rect class="space room" x={room[0]} y={room[1]} width={room[2]} height={room[3]} rx="16" />
+    <text class="strong" x={layout.roomLabel[0]} y={layout.roomLabel[1]}>New Pod</text>
+    <text class="detail start" x={layout.roomLabel[0]} y={layout.roomLabel[1] + 17}>network namespace</text>
+  </g>
+
+  {wires.map(({ d, from }) => <g data-from={from}><path class="wire" d={d} /></g>)}
+  <g data-from={at.ipAndRoutes}>
+    <text class="detail" x={bridge[0]} y={bridge[1]}>bridge or routes,</text>
+    <text class="detail" x={bridge[0]} y={bridge[1] + 16}>depends on the plugin</text>
+  </g>
+
+  <g data-from={at.packet}>
+    <rect class="part" x={container[0]} y={container[1]} width={container[2]} height={container[3]} rx="9" />
+    <text class="name" x={container[0] + container[2] / 2} y={container[1] + container[3] / 2 - 2}>app</text>
+    <text class="detail" x={container[0] + container[2] / 2} y={container[1] + container[3] / 2 + 14}>container</text>
+  </g>
+  {ends.map(({ at: [x, y], label, name, from }) => (
+    <g data-from={from}>
+      <circle class="ring" cx={x} cy={y} r="8" />
+      <text class="name" x={label[0]} y={label[1]}>{name}</text>
+    </g>
+  ))}
+
+  {parts.map(({ box: [x, y, w, h], from, name, detail, lands }) => (
+    <g data-from={from} data-lands={lands ? '' : undefined} data-plugin={name === 'CNI plugin' ? '' : undefined}>
+      <rect class="part" x={x} y={y} width={w} height={h} rx="11" />
+      <text class="name" x={x + w / 2} y={y + h / 2 + (detail ? -3 : 4.5)}>{name}</text>
+      {detail && <text class="detail" x={x + w / 2} y={y + h / 2 + 14}>{detail}</text>}
+      {name === 'CNI plugin' && <g class="missing" transform={`translate(${x + w - 4} ${y + 4})`}><circle r="12" /><path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" /></g>}
+    </g>
+  ))}
+
+  {layout.arrows.map(({ id, number, from, again, points, badge }) => (
+    <g class="arrow" data-from={from} data-again={again}>
+      <path class="line" d={path(points)} />
+      <path class="tip" d="M1 0L-10 -7V7z" transform={head(points)} />
+      {badge && <circle class="badge" cx={badge[0]} cy={badge[1]} r={number.length > 1 ? 12.5 : 11} />}
+      {badge && <text class="number" x={badge[0]} y={badge[1] + 4.500}>{number}</text>}
+      <path data-trip={id} d={trip(points)} fill="none" />
+    </g>
+  ))}
+
+  <g data-from="1" data-until={at.otherEnd}>
+    <rect class="notice" x={notice[0] - 58} y={notice[1] - 13} width="116" height="26" rx="13" />
+    <text class="name" x={notice[0]} y={notice[1] + 4.500}>No network yet</text>
+  </g>
+  <g data-from={at.result} data-hide>
+    <rect class="address" x={notice[0] - 52} y={notice[1] - 13} width="104" height="26" rx="13" />
+    <text class="ip" x={notice[0]} y={notice[1] + 4.500} text-anchor="middle">{ips.web[0]}</text>
+  </g>
+  {actions.map(({ text, from }, i) => {
+    const [x, y] = layout.actions[i]!;
+    const width = Math.ceil(text.length * 6.9 + 14);
+    return (
+      <g data-from={from} data-until={at.ipAndRoutes} data-hide>
+        <rect class="action" x={x - width / 2} y={y - 13} width={width} height="26" rx="8" />
+        <text class="name" x={x} y={y + 4.500}>{text}</text>
+      </g>
+    );
+  })}
+
+  <path data-trip="road" d={path(road(layout))} fill="none" />
+  <g data-packets></g>
+</svg>
+
+<style>
+  svg { position: relative; display: block; width: 100%; }
+  .tall { aspect-ratio: 380 / 560; }
+  .wide { display: none; aspect-ratio: 780 / 430; }
+
+  .node-border { fill: var(--node); stroke: var(--muted); stroke-width: 2; stroke-dasharray: 7 6; }
+  .space { fill: var(--zone); stroke: var(--node-edge); stroke-width: 2; }
+  .part { fill: var(--pill); stroke: var(--node-edge); stroke-width: 2; }
+  .wire { fill: none; stroke: var(--line-green); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .ring { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+  .notice { fill: var(--pill); stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .address { fill: var(--pill); stroke: var(--line-green); stroke-width: 2; }
+  .action { fill: var(--ink); }
+  :global(.netmap) .action + .name { fill: var(--bg); font-size: 12.500px; }
+  .missing { display: none; fill: var(--stop); stroke: var(--bg); stroke-width: 3; stroke-linecap: round; }
+
+  .line { fill: none; stroke: var(--line-blue); stroke-width: 4; stroke-linejoin: round; }
+  .tip { fill: var(--line-blue); }
+  .badge { fill: var(--pill); stroke: var(--line-blue); stroke-width: 2; }
+  .number { font-weight: 700; text-anchor: middle; }
+
+  :global(.netmap) .strong { font-weight: 600; }
+  :global(.netmap) .big { font-size: 16px; font-weight: 600; }
+  :global(.netmap) .end { text-anchor: end; }
+  :global(.netmap) .start { text-anchor: start; }
+
+  /* Dim, then lit in its own moment, then calm. What a message creates waits until the message arrives. */
+  [data-from] { opacity: 0.55; transition: opacity 0.4s; }
+  [data-state='now'], [data-state='done'] { opacity: 1; }
+  [data-hide]:not([data-state='now'], [data-state='done']), [data-state='gone'] { opacity: 0; }
+  [data-state='now'][data-lands] { transition-delay: 0.9s; }
+  [data-now='1'] [data-lands] { transition-delay: 0s; }
+  [data-state='now'] .part { stroke: var(--line-blue); stroke-width: 3; }
+  [data-state='now'] .room, [data-now='6.4'] [data-state='now'] .part { stroke: var(--line-green); stroke-width: 3; }
+  [data-now='1'] .room { stroke-dasharray: 7 6; }
+  .arrow[data-state='now'] .line { stroke-width: 6; }
+  .arrow[data-state='now'] .badge { fill: var(--ink); stroke: var(--ink); }
+  :global(.netmap) .arrow[data-state='now'] .number { fill: var(--bg); }
+  .arrow[data-state='done'] { opacity: 0.75; }
+
+  /* Before CNI installs it, the cable is only a plan. */
+  [data-state='later'] .wire { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 7; }
+  :global(html:not(.js)) [data-from]:not([data-until]) { opacity: 1; }
+
+  /* The switch "Without CNI": the plugin is missing, so its arrow stops in front of it. */
+  [data-without] [data-plugin] { opacity: 1; }
+  [data-without] [data-plugin] .part { stroke: var(--stop); stroke-dasharray: 5 5; }
+  [data-without] .missing { display: block; }
+  [data-without] .arrow[data-state='now'] .line { stroke: var(--stop); }
+  [data-without] .arrow[data-state='now'] .tip { fill: var(--stop); }
+
+  /* A message is not a packet, so it is not orange. */
+  svg :global(.message path) { stroke: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-from] { transition-delay: 0s !important; }
+  }
+  @media (min-width: 75rem) {
+    .tall { display: none; }
+    .wide { display: block; }
+  }
+</style>

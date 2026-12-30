@@ -1,0 +1,79 @@
+---
+import CityBackground from './map/CityBackground.astro';
+import CniMap from './CniMap.astro';
+import Switch from './Switch.astro';
+import { tall, wide } from './cni-layouts';
+import { ips } from './city/layouts';
+---
+
+<figure id="cni-diagram" tabindex="-1" aria-label="The path of a new Pod">
+  <p class="visually-hidden">
+    The path of a new Pod. The Kubernetes API is outside the node. Inside the node are the kubelet, the container runtime, the CNI plugin,
+    the network namespace of the new Pod, and the root network namespace of the node.
+    Arrow 2 goes from the API to the kubelet, arrow 3 from the kubelet to the runtime, and arrow 4 from the runtime to the Pod network namespace.
+    Arrow 5a goes from the runtime to the CNI plugin. Arrow 5b goes from the plugin to the cable between the Pod and the node.
+    Arrows 6a bring the result back to the runtime and the kubelet. Arrow 6b goes from the runtime to the app container.
+    Then a packet leaves the Pod, which has the IP {ips.web[0]}.
+  </p>
+  <div class="panel netmap">
+    <div class="streets"><CityBackground /></div>
+    <CniMap layout={wide} />
+    <CniMap layout={tall} />
+  </div>
+
+  <div class="below needs-js">
+    <div>
+      <div class="controls">
+        <button class="button" type="button" data-pause>Pause</button>
+        <button class="button" type="button" data-replay hidden>Replay</button>
+        <Switch
+          legend="Is a CNI plugin installed?"
+          options={[{ value: 'with', label: 'With CNI' }, { value: 'without', label: 'Without CNI' }]}
+        />
+      </div>
+      <p class="status" role="status" data-status>A new Pod is waiting. It has no network yet.</p>
+    </div>
+    <div class="real-life" data-real-life hidden>
+      <strong>Real life</strong>
+      <p>The runtime builds an empty room. CNI installs the cables. Without CNI, the room exists, but nothing is connected.</p>
+    </div>
+  </div>
+  <figcaption>Zone = node. Room = network namespace. Track = virtual cable. The numbers are the steps of this lesson. The IP is an example.</figcaption>
+</figure>
+
+<script>
+  import { startCniMap } from './cni-map';
+
+  const root = document.querySelector<HTMLElement>('#cni-diagram');
+  if (root) startCniMap(root);
+</script>
+
+<style>
+  figure { margin: 0; }
+  figure:focus { outline: none; }
+  .panel { position: relative; max-width: 26rem; margin-inline: auto; overflow: hidden; border: 1px solid var(--node-edge); border-radius: 1.25rem; }
+  /* The drawing has many parts, so the city behind it stays very quiet. */
+  .streets { position: absolute; inset: 0; opacity: 0.35; }
+  .streets :global(.city) { mask-image: none; }
+
+  .below { display: grid; gap: 0.75rem 2rem; max-width: 26rem; margin: 1.25rem auto 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .controls .button { padding-inline: 1.1rem; }
+  .controls :global(fieldset) { max-width: 17rem; }
+  /* The sentence must not make its column wider than the buttons. */
+  .status { contain: inline-size; min-height: 3.2em; margin: 0.75rem 0 0.25rem; }
+  .real-life { padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--accent-soft); }
+  .real-life p { margin: 0.2rem 0 0; }
+  figcaption { max-width: 26rem; margin: 0.5rem auto 0; color: var(--muted); font-size: 0.875rem; }
+
+  @media (min-width: 53rem) {
+    /* The figure stays on screen while the text scrolls, so it must fit in the window. */
+    .panel { width: fit-content; }
+    .panel :global(.tall) { width: auto; max-width: 100%; height: max(30rem, 100svh - 24rem); max-height: 33.500rem; }
+  }
+  @media (min-width: 75rem) {
+    .panel { width: auto; }
+    .panel, .below, figcaption { max-width: none; }
+    .below:has(.real-life:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  }
+</style>

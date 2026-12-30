@@ -1,0 +1,218 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import CniDiagram from '../../components/CniDiagram.astro';
+import Command from '../../components/Command.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import { commands } from '../../data/cni-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const spec = 'https://www.cni.dev/docs/spec/';
+const plugins = 'https://www.cni.dev/plugins/current/main';
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+const calico = 'https://docs.tigera.io/calico/latest';
+const cilium = 'https://docs.cilium.io/en/stable';
+const flannel = 'https://github.com/flannel-io/flannel/blob/master';
+---
+
+<Lesson
+  title="CNI: How a Pod Gets Its Network"
+  description="Follow a new Pod from the Kubernetes API to its first packet, and see what a CNI plugin does."
+  steps={8}
+  pictureFirst
+  widePicture
+>
+  <CniDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">The problem: no network yet</h2>
+    <p>A new Pod has no network yet. It has no IP address, and nothing connects it to the node.</p>
+    <p>
+      CNI means Container Network Interface. <a href={spec}>It is a standard for plugins that set up networking for containers</a>.
+    </p>
+    <p>
+      Kubernetes uses it for Pods. <a href={`${docs}/concepts/services-networking/#the-kubernetes-network-model`}>On Linux, most container runtimes use CNI to connect Pods to the network</a>.
+    </p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">The kubelet sees the new Pod</h2>
+    <p>
+      The scheduler chooses a node for the Pod. <a href={`${docs}/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler-implementation`}>It tells the Kubernetes API about this choice</a>.
+    </p>
+    <p>
+      Each node runs a kubelet. <a href={`${docs}/reference/command-line-tools-reference/kubelet/`}>The kubelet makes sure that the containers of its Pods are running</a>. It sees the new Pod through the API.
+    </p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">The kubelet asks the runtime</h2>
+    <p>
+      The kubelet does not create containers itself. It asks the container runtime, for example containerd or CRI-O.
+    </p>
+    <p>
+      <a href={`${docs}/concepts/containers/cri/`}>They talk through the Container Runtime Interface, or CRI</a>. The first request is: prepare a place for this Pod.
+    </p>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">The runtime creates an empty room</h2>
+    <p>
+      The runtime creates a network namespace for the Pod. This is an isolated network space: the Pod has its own network cards, IPs and routes.
+    </p>
+    <p>
+      For now, the room is empty. <a href={`${spec}#lifecycle--ordering`}>The runtime must create this namespace before it calls any CNI plugin</a>.
+    </p>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">CNI installs the cable</h2>
+    <p>The runtime calls the CNI plugin (5a). The plugin connects the room to the node (5b). A typical plugin does four things:</p>
+    <ol>
+      <li>It creates a veth pair. This is like a virtual network cable with two ends.</li>
+      <li><a href={`${plugins}/ptp/`}>One end goes inside the Pod</a>. There, it is named <code>eth0</code>.</li>
+      <li>The other end stays on the node, in its root network namespace. This is the node's own network space.</li>
+      <li><a href={`${spec}#add-success`}>It gives <code>eth0</code> an IP address and adds routes</a>. A route says where to send packets.</li>
+    </ol>
+    <p>
+      What comes after the veth end? It depends on the plugin. <a href={`${plugins}/bridge/`}>Some connect it to a bridge</a>, others use only routes. Some plugins do not use a veth pair at all.
+    </p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">The Pod is connected</h2>
+    <p>
+      <a href={`${spec}#section-5-result-types`}>The plugin returns its result, with the IP</a>, to the runtime. The runtime tells the kubelet that the Pod's network is ready (6a).
+    </p>
+    <p>
+      Then the kubelet asks the runtime to start the app container (6b). <a href={`${docs}/concepts/workloads/pods/pod-lifecycle/#pod-ready-to-start-containers`}>Containers are created only after the network is ready</a>.
+      The kubelet also reports the Pod status to the API.
+    </p>
+    <p>Now a packet can leave the Pod.</p>
+    <p class="note">
+      <strong>Without CNI:</strong> a normal Pod gets no IP and cannot start. The picture shows a plugin that is missing when the runtime calls it.
+      If the node has no CNI configuration at all, Kubernetes stops earlier: <a href={`${docs}/reference/node/node-status/#condition`}>the node is not ready to accept Pods</a>, and a new Pod stays <code>Pending</code>.
+    </p>
+    <LookAtPicture>choose “Without CNI”. The path stops at 5a.</LookAtPicture>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Which plugin?</h2>
+    <p>Here are three well-known plugins. This is not a ranking. Choose what fits your cluster.</p>
+    <div class="plugins">
+      <div class="plugin">
+        <h3>Flannel</h3>
+        <dl>
+          <dt>How packets travel</dt>
+          <dd><a href={`${flannel}/Documentation/backends.md`}>A VXLAN overlay is the recommended choice. It can also route packets directly</a>.</dd>
+          <dt>NetworkPolicy</dt>
+          <dd><a href={`${flannel}/README.md#network-policy`}>Not by Flannel alone. You can add a separate controller</a>.</dd>
+          <dt>A good fit when…</dt>
+          <dd><a href={`${flannel}/README.md`}>you want a simple network between nodes</a>.</dd>
+        </dl>
+      </div>
+      <div class="plugin">
+        <h3>Calico</h3>
+        <dl>
+          <dt>How packets travel</dt>
+          <dd><a href={`${calico}/networking/determine-best-networking`}>With an overlay (VXLAN or IP-in-IP) or without one. It can share routes with BGP</a>.</dd>
+          <dt>NetworkPolicy</dt>
+          <dd><a href={`${calico}/network-policy/get-started/calico-policy/calico-network-policy`}>Yes, and its own policies with more options</a>.</dd>
+          <dt>A good fit when…</dt>
+          <dd><a href={`${calico}/network-policy/get-started/calico-policy/calico-network-policy`}>you want to choose how packets travel, or you need rules for Pods, VMs and hosts</a>.</dd>
+        </dl>
+      </div>
+      <div class="plugin">
+        <h3>Cilium</h3>
+        <dl>
+          <dt>How packets travel</dt>
+          <dd><a href={`${cilium}/network/concepts/routing/`}>With an overlay (VXLAN or Geneve) or with native routing</a>. <a href={`${cilium}/overview/intro/`}>It uses eBPF, inside the Linux kernel</a>.</dd>
+          <dt>NetworkPolicy</dt>
+          <dd><a href={`${cilium}/network/kubernetes/policy/`}>Yes, and its own policies</a>, <a href={`${cilium}/security/policy/layer7/`}>also for HTTP requests</a>.</dd>
+          <dt>A good fit when…</dt>
+          <dd><a href={`${cilium}/overview/intro/`}>you want application rules, or you want to see your traffic with Hubble</a>.</dd>
+        </dl>
+      </div>
+    </div>
+    <p>Projects change. We checked these facts in December 2026.</p>
+  </section>
+
+  <section id="step-8">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${docs}/tasks/tools/#kind`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        <a href={`${kind}/quick-start/#creating-a-cluster`}>Create a practice cluster</a>. It has one node.
+        <Command code={commands.create} />
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Find the Pod of the CNI plugin. <a href="https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/README.md">kind has its own plugin, named kindnet</a>.
+        <Command code={commands.plugin} />
+      </li>
+      <li>
+        With kind, a node is a Docker container, so <code>docker exec</code> runs a command on the node. Look at the CNI configuration.
+        <Command code={commands.config} />
+        The first <code>type</code> is the plugin that creates the cable: <code>ptp</code>. <code>subnet</code> is the range of Pod IPs on this node.
+      </li>
+      <li>
+        The plugins are programs. Find <code>ptp</code> in this list.
+        <Command code={commands.binaries} />
+      </li>
+      <li>
+        Create a Pod and wait until it is ready.
+        <Command code={commands.pod} />
+      </li>
+      <li>
+        Look at the end of the cable inside the Pod.
+        <Command code={commands.eth0} />
+        The address after <code>inet</code> is the Pod IP. In <code>eth0@if…</code>, the number says which card on the node is the other end.
+      </li>
+      <li>
+        Now find this other end on the node.
+        <Command code={commands.veth} />
+        Its name starts with <code>veth</code>. You found both ends of the cable.
+      </li>
+      <li>
+        See how the node reaches the Pod.
+        <Command code={commands.route} />
+        One line has the Pod IP and the same <code>veth</code> name. This plugin uses a route, not a bridge.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with the Pod inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <h3>Summary</h3>
+    <ol>
+      <li>The runtime creates the room: the Pod's network namespace.</li>
+      <li>The CNI plugin installs the cable and gives the IP.</li>
+      <li>Then the container starts.</li>
+    </ol>
+    <NextLesson after={2} />
+  </section>
+</Lesson>
+
+<style>
+  .plugins { display: grid; gap: 1rem; margin-bottom: 1rem; }
+  .plugin { margin: 0; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 0.75rem; }
+  h3 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+  dl { margin: 0; font-size: 0.95rem; line-height: 1.45; }
+  dt { color: var(--muted); font-weight: 600; }
+  dd { margin: 0 0 0.6rem; }
+  dd:last-child { margin: 0; }
+</style>
