@@ -67,7 +67,7 @@ export const lessons: Lesson[] = [
     summary: 'A newer way to bring traffic in, with Gateways and routes.',
   },
   {
-    number: 8, part: 3, status: 'coming soon', slug: 'gateway-api-in-practice',
+    number: 8, part: 3, status: 'open', slug: 'gateway-api-in-practice',
     title: 'Gateway API in Practice: TLS, Filters and Canary',
     summary: 'Use HTTPS, change requests, and test a new version with a little traffic.',
   },

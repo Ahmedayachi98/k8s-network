@@ -1,0 +1,233 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import PracticeDiagram from '../../components/PracticeDiagram.astro';
+import Tested from '../../components/Tested.astro';
+import { installGuide, versions } from '../../data/entrance';
+import { commands } from '../../data/practice-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const project = 'https://gateway-api.sigs.k8s.io';
+const guides = `${project}/guides/user-guides`;
+const types = `${project}/reference/api-types`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Gateway API in Practice: TLS, Filters and Canary"
+  description="Use HTTPS, change requests, share traffic between two versions, and open a door between namespaces."
+  steps={8}
+  pictureFirst
+>
+  <PracticeDiagram slot="picture" />
+
+  <section id="step-1">
+    <p class="note">
+      <strong>Two similar names:</strong> Gateway API is not the same as an “API gateway”. Gateway API is a set of Kubernetes objects. <a href={`${project}/docs/faq/#whats-the-difference-between-gateway-api-and-an-api-gateway`}>An API gateway is a kind of product that manages APIs</a>. Some API gateways use Gateway API.
+    </p>
+    <h2 tabindex="-1">TLS Terminate: the Gateway opens the lock</h2>
+    <p>
+      HTTPS uses TLS. TLS is like a lock on the request: on the way, nobody can read it.
+    </p>
+    <p>
+      With <code>Terminate</code>, <a href={`${guides}/tls/`}>the lock ends at the Gateway</a>. The Gateway has a certificate, normally in a Kubernetes Secret. It opens the lock, reads the request and chooses a Service.
+    </p>
+    <p>After the Gateway, this lock is gone. So the way to the Pod is not encrypted, unless you add something more.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">TLS Passthrough: the Pod opens the lock</h2>
+    <p>
+      With <code>Passthrough</code>, <a href={`${guides}/tls/`}>the lock stays closed at the Gateway</a>. The Pod has the certificate and opens the lock itself.
+    </p>
+    <p>
+      The Gateway cannot read the path or the headers. It can only see the server name, for example <code>shop.example.com</code>. <a href={`${types}/tlsroute/`}>A TLSRoute uses this name to choose the Service</a>.
+    </p>
+    <ul>
+      <li><strong>Terminate:</strong> you can use paths, headers and filters. One place for certificates.</li>
+      <li><strong>Passthrough:</strong> encrypted on the whole way. But routing only by name.</li>
+    </ul>
+    <LookAtPicture>compare “Passthrough” and “Terminate”. Where does the tube end?</LookAtPicture>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Filters: change the request</h2>
+    <p>A filter is part of a rule in an HTTPRoute. It can change a request before the Pod receives it.</p>
+    <p><strong>Headers:</strong> <a href={`${guides}/http-header-modifier/`}>a filter can set, add or remove a header</a>.</p>
+    <ul>
+      <li><strong>Set</strong> gives a header a new value.</li>
+      <li><strong>Add</strong> puts a new header, or one more value, into the request.</li>
+      <li><strong>Remove</strong> takes a header away.</li>
+    </ul>
+    <p>
+      <strong>URL rewrite:</strong> <a href={`${guides}/http-redirect-rewrite/`}>the Gateway changes the path</a>. The client asks for <code>/coffee</code>, but the Pod receives <code>/tea</code>. The client does not see it.
+    </p>
+    <p class="note">
+      <strong>Not every controller has every filter.</strong> <a href={`${types}/httproute/#filters-optional`}>Some filters are optional</a>, for example URL rewrite and mirror. Check the documentation of your controller.
+    </p>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Redirect: the client goes to a new address</h2>
+    <p>
+      With a redirect, the Gateway does not send the request to a Pod. <a href={`${guides}/http-redirect-rewrite/`}>It answers with a new address</a>, and with a code such as <code>302</code>. Then the client sends a second request.
+    </p>
+    <dl>
+      <div><dt>Rewrite</dt><dd>One request. The Gateway changes the path. The client does not know it.</dd></div>
+      <div><dt>Redirect</dt><dd>Two requests. The client knows the new address, and a browser shows it.</dd></div>
+    </dl>
+    <p>A common use of a redirect: send clients from HTTP to HTTPS.</p>
+    <LookAtPicture>choose “Rewrite”. Now there is only one request.</LookAtPicture>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Mirror: a copy for a test</h2>
+    <p>
+      You want to test a new version with real requests, but without risk for the client. <a href={`${guides}/http-request-mirroring/`}>A mirror sends a copy of each request to a second Service</a>.
+    </p>
+    <p>The client gets only the answer from <code>web</code>. The answer from <code>web-test</code> is ignored.</p>
+    <p>Be careful: the copy is a real request. If the test app writes to the same database, it can write everything twice.</p>
+    <p>Mirror is an optional filter, so check your controller. We do not use it in “Try it”. <a href="https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/gateway-api/">Traefik v3.8 supports it</a>, and it worked in our test with {versions.traefik}.</p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">Canary: a little traffic for the new version</h2>
+    <p>
+      A canary gives the new version a small part of the real traffic. If it works well, you give it more. <a href={`${guides}/traffic-splitting/`}>In an HTTPRoute, each Service gets a weight</a>.
+    </p>
+    <p>With the weights <code>90</code> and <code>10</code>, about 9 of 10 requests go to <code>web v1</code>, and 1 of 10 goes to <code>web v2</code>.</p>
+    <ul>
+      <li>The weights do not need to add up to 100. <code>9</code> and <code>1</code> give the same split.</li>
+      <li><strong>The split is a target.</strong> A small test may not give exactly 90 and 10.</li>
+      <li>Something goes wrong? Give <code>web v2</code> the weight <code>0</code>.</li>
+    </ul>
+    <LookAtPicture>move the slider from 100/0 to 0/100. The arrow keys also work.</LookAtPicture>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">ReferenceGrant: a door between namespaces</h2>
+    <p>
+      In lessons 6 and 7, <code>api</code> was in the same namespace as <code>web</code>. Now we move it to the namespace <code>backend</code>. Why? In a real company, another team often has its own namespace.
+    </p>
+    <p>
+      Now the route is in <code>default</code> and the Service is in <code>backend</code>. <a href={`${types}/referencegrant/`}>The route needs permission to use this Service</a>. Without it, the door is closed.
+    </p>
+    <p>
+      The permission is an object: a <strong>ReferenceGrant</strong>. It must be in the namespace of the Service. So the owner of the Service decides who may use it, not the owner of the route.
+    </p>
+  </section>
+
+  <section id="step-8">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>
+      You will test a canary, one filter and a ReferenceGrant. TLS, redirect and mirror are not in this test.
+    </p>
+    <p>
+      We use the controller Traefik again. It is an example, not a recommendation: other controllers work too, and <a href={`${project}/docs/implementations/list/`}>the Gateway API project has a list of them</a>.
+    </p>
+    <p>This Traefik setup is for practice only. For real use, follow <a href={installGuide}>the official install guide</a>.</p>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${kind}/quick-start/`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        Create a practice cluster.
+        <Command code={commands.create} />
+        <p class="after">
+          kind has no load balancer, so we use a NodePort. <a href={`${kind}/configuration/#extra-port-mappings`}>The port mapping connects port <code>8080</code> of your computer to port <code>30080</code> of the node</a>. This works on Linux and macOS.
+        </p>
+        <p class="after"><strong>Is port 8080 already in use?</strong> Choose another <code>hostPort</code>, for example <code>8090</code>, and use it in all <code>curl</code> commands too.</p>
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Create two versions of <code>web</code>.
+        <Command code={commands.apps} />
+        And <code>api</code>, in another namespace:
+        <Command code={commands.api} />
+      </li>
+      <li>
+        Install Gateway API {versions.gatewayApi} and the rights for Traefik, as in lesson 7.
+        <Command code={commands.install} />
+        Then Traefik:
+        <Command code={commands.controller} />
+      </li>
+      <li>
+        Create the GatewayClass and the Gateway.
+        <Command code={commands.entrance} />
+      </li>
+      <li>
+        Create the HTTPRoute. It has three rules: a canary for <code>/</code>, a rewrite for <code>/coffee</code>, and <code>/api</code> in the other namespace.
+        <Command code={commands.route} />
+      </li>
+      <li>
+        <strong>Canary:</strong> send 100 requests and count the answers.
+        <Command code={commands.count} />
+        <p class="after">In our test, the answer was:</p>
+        <Command code={'     90 Name: web-v1\n     10 Name: web-v2'} />
+        <p class="after">Your numbers can be a little different, for example 89 and 11. The split is a target.</p>
+      </li>
+      <li>
+        Change the weights to 50 and 50, and count again.
+        <Command code={commands.half} />
+        <Command code={commands.countAgain} />
+        In our test: 50 from <code>web-v1</code> and 50 from <code>web-v2</code>. If your first numbers look like the old weights, wait a few seconds and count again.
+      </li>
+      <li>
+        <strong>Filter:</strong> ask for <code>/coffee</code>.
+        <Command code={commands.rewrite} />
+        The app shows the request that it received. Look for this line: <code>GET /tea HTTP/1.1</code>. You asked for <code>/coffee</code>.
+      </li>
+      <li>
+        <strong>Closed door:</strong> ask for <code>/api</code>.
+        <Command code={commands.closed} />
+        The first line is the status code <code>500</code>: an error. The second line gives the reason: <code>RefNotPermitted</code>. The route may not use this Service.
+      </li>
+      <li>
+        <strong>Open door:</strong> create the ReferenceGrant, in the namespace of the Service.
+        <Command code={commands.grant} />
+        Ask again.
+        <Command code={commands.opened} />
+        Now <code>api</code> answers in JSON. The <code>hostname</code> starts with <code>api-</code>. If not, wait a few seconds and try again.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested gatewayApi />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>TLS: Terminate opens the lock at the Gateway. Passthrough opens it in the Pod.</li>
+      <li>Filters change, redirect or copy a request. Weights share traffic between versions.</li>
+      <li>A ReferenceGrant opens the door to a Service in another namespace.</li>
+    </ol>
+    <NextLesson after={8} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  #step-1 > .note { margin: 0.75rem 0 1.5rem; }
+  .after { margin: 0.75rem 0 0; }
+</style>
