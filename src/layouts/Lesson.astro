@@ -113,6 +113,7 @@ const { title, description, steps, pictureFirst = false, widePicture = false } =
     .lesson .picture { position: sticky; top: calc(var(--header) + 1rem); }
   }
   @media (min-width: 75rem) {
+    .lesson:has(.with-note) { grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); gap: 3rem; }
     .lesson.wide-picture { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 3rem; }
   }
 </style>

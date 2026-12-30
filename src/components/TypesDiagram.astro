@@ -69,8 +69,10 @@ const doors = [102, 278];
   label="Service types diagram"
   description={`A client inside the cluster and a client outside try to reach the app. With ClusterIP, the inside client reaches the Service web, ${ips.webService}, and the outside client is blocked. With NodePort, both nodes open port ${nodePort}, and the outside client can enter through each node, also the one without a Pod of the app. With LoadBalancer, one external address, ${externalIp}, is in front of the nodes. With ExternalName, DNS answers with another name, ${partner}, and the client goes there directly.`}
   status="Client inside uses the cluster IP and reaches the app."
-  legend="Does the cluster have a load balancer provider?"
-  options={[{ value: 'with', label: 'With provider' }, { value: 'without', label: 'Without provider' }]}
+  switches={[{
+    legend: 'Does the cluster have a load balancer provider?',
+    options: [{ value: 'with', label: 'With provider' }, { value: 'without', label: 'Without provider' }],
+  }]}
   legends={{
     inside: 'Zone = cluster. Station = client or Pod. Orange packet = the request. The IPs are examples.',
     'nodeport balancer': 'Large zone = cluster. Small zones = nodes. Station = client or Pod. Orange packet = the request. The IPs are examples.',

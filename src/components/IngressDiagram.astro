@@ -1,0 +1,180 @@
+---
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+import { directNote } from '../data/direct';
+import { withBase } from '../data/url';
+import { balancerIps } from './ingress-map';
+
+// Step 1: every app has its own load balancer.
+const columns = [66, 190, 314].map((x, i) => ({ x, app: ['web', 'api', 'blog'][i]!, ip: balancerIps[i]! }));
+const manyWay = (x: number) => (x === 190 ? 'M190 44V460' : `M190 44V76L${x < 190 ? 180 : 200} 86H${x < 190 ? x + 10 : x - 10}L${x} 96V460`);
+
+// The other steps: one entrance.
+const road = {
+  toController: 'M120 40V206',
+  web: 'M120 206V280L72 328V478',
+  api: 'M120 206V294L130 304H226L236 314V478',
+};
+const joined = (d: string) => road.toController + d.replace(/^M120 206/, '');
+const trips = {
+  ...Object.fromEntries(columns.map(({ x, app }) => [`many-${app}`, manyWay(x)])),
+  arrive: road.toController,
+  read: 'M248 200H174',
+  web: joined(road.web),
+  api: joined(road.api),
+  stop: 'M120 40V160',
+};
+const facts = [
+  { part: 'api', y: 40, title: 'Ingress API', lines: ['The rules in Kubernetes.', 'It still works. It is not retired.', 'It gets no new features.'], good: true },
+  { part: 'retired', y: 172, title: 'ingress-nginx', lines: ['One controller, from the community.', 'Retired in March 2026.', 'No more security fixes.'], good: false },
+  { part: 'f5', y: 304, title: 'NGINX Ingress Controller', lines: ['Another controller, from F5.', 'A different product.', 'It is not retired.'], good: true },
+];
+---
+
+<StoryFigure
+  id="ingress-diagram"
+  label="Ingress diagram"
+  description="First, three apps have three load balancers with three addresses. Then there is one entrance: a client, one load balancer, and the Ingress controller Pod. The controller sends the packet to the Service web or to the Service api, and then to a Pod. The Ingress object is a board with rules beside the controller. The controller reads it, but no packet goes through it. Without a controller, the packet stops."
+  status="Three web apps need three load balancers, with three addresses."
+  switches={[{
+    legend: 'Is an Ingress controller installed?',
+    options: [{ value: 'with', label: 'With controller' }, { value: 'without', label: 'Without controller' }],
+  }]}
+  note={{ text: directNote, step: 3 }}
+  legends={{
+    many: 'Zone = cluster. Station = client, Service or Pod. Orange packet = a request.',
+    entrance: 'Board = rules, not a road. Station = client, Service or Pod. Orange packet = a request.',
+    facts: '✓ = still maintained. ✗ = retired.',
+  }}
+>
+  <svg class="drawing entrance" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="many" data-on>
+      <rect class="cluster-zone" x="8" y="216" width="364" height="364" rx="22" />
+      <text class="area" x="28" y="562">Cluster</text>
+      {columns.map(({ x, app }) => (
+        <g data-part={app}><path class="track-edge" d={manyWay(x)} /><path class="track blue" d={manyWay(x)} /></g>
+      ))}
+      <circle class="behind" cx="190" cy="40" r="17" />
+      <Station station={{ id: 'client', icon: 'internet', x: 190, y: 40, label: [64, 0], name: 'Client' }} />
+      {columns.map(({ x, app, ip }) => (
+        <>
+          <rect class="behind" x={x - 56} y="122" width="112" height="60" rx="12" />
+          <circle class="behind" cx={x} cy="300" r="17" /><circle class="behind" cx={x} cy="460" r="17" />
+          <rect class="behind" x={x - 52} y="325" width="104" height="22" rx="8" />
+          <g data-part={app}>
+            <rect class="card" x={x - 56} y="122" width="112" height="60" rx="12" />
+            <text class="name" x={x} y="146">Load balancer</text>
+            <text class="detail mono" x={x} y="166">{ip}</text>
+            <Station station={{ id: `${app}-service`, icon: 'svc', x, y: 300, label: [0, 36], name: `Service ${app}` }} />
+            <Station station={{ id: app, icon: 'pod', x, y: 460, label: [0, 36], name: `Pod ${app}` }} />
+          </g>
+        </>
+      ))}
+    </g>
+
+    <g data-scene="entrance">
+      <rect class="cluster-zone" x="8" y="136" width="364" height="444" rx="22" />
+      <text class="area" x="28" y="562">Cluster</text>
+      <g data-part="way"><path class="track-edge" d={road.toController} /><path class="track blue" d={road.toController} /></g>
+      <g data-part="api"><path class="track-edge" d={road.api} /><path class="track green" d={road.api} /></g>
+      <g data-part="web"><path class="track-edge" d={road.web} /><path class="track green" d={road.web} /></g>
+      <g data-part="read"><path class="reads" d="M196 200H226" /></g>
+
+      <circle class="behind" cx="120" cy="36" r="17" />
+      <g data-part="way"><Station station={{ id: 'client', icon: 'internet', x: 120, y: 36, label: [-60, 0], name: 'Client' }} /></g>
+      <g data-part="ask">
+        <rect class="pill" x="152" y="22" width="216" height="28" rx="8" />
+        <text class="mono ask" x="260" y="40.5" data-text="ask">shop.example.com/</text>
+      </g>
+      <rect class="behind" x="44" y="76" width="152" height="40" rx="12" />
+      <g data-part="way">
+        <rect class="card" x="44" y="76" width="152" height="40" rx="12" />
+        <text class="name" x="120" y="100.5">Load balancer</text>
+      </g>
+
+      <rect class="behind" x="28" y="166" width="168" height="76" rx="14" />
+      <g data-when="controller">
+        <g data-part="controller">
+          <rect class="card" x="28" y="166" width="168" height="76" rx="14" />
+          <image href={withBase('icons/kubernetes/pod.svg')} x="38" y="190" width="29" height="28" />
+          <text class="card-title" x="76" y="199">Ingress</text>
+          <text class="card-title" x="76" y="216">controller</text>
+          <text class="card-line soft" x="76" y="233">a Pod</text>
+        </g>
+      </g>
+      <g data-when="no-controller">
+        <rect class="card gone" x="28" y="166" width="168" height="76" rx="14" />
+        <text class="name" x="112" y="200">No controller</text>
+        <text class="detail" x="112" y="220">nobody reads the rules</text>
+      </g>
+      <rect class="behind" x="226" y="150" width="142" height="146" rx="12" />
+      <g data-part="board">
+        <rect class="card" x="226" y="150" width="142" height="146" rx="12" />
+        <text class="card-title" x="237" y="173">Ingress</text>
+        <text class="card-line soft" x="237" y="190">the rules</text>
+        <rect class="card-mark" data-when="rule-shop" x="231" y="198" width="132" height="19" rx="6" />
+        <text class="card-line mono" x="237" y="212">shop.example.com</text>
+        <rect class="card-mark" data-when="rule-web" x="231" y="217" width="132" height="19" rx="6" />
+        <text class="card-line mono" x="247" y="231">/ → web</text>
+        <rect class="card-mark" data-when="rule-api" x="231" y="236" width="132" height="19" rx="6" />
+        <text class="card-line mono" x="247" y="250">/api → api</text>
+        <rect class="card-mark" data-when="rule-host" x="231" y="255" width="132" height="36" rx="6" />
+        <text class="card-line mono" x="237" y="269">api.example.com</text>
+        <text class="card-line mono" x="247" y="286">/ → api</text>
+      </g>
+
+      {[72, 236].map((x, i) => {
+        const app = ['web', 'api'][i]!;
+        return (
+          <>
+            <circle class="behind" cx={x} cy="366" r="17" /><circle class="behind" cx={x} cy="478" r="17" />
+            <g data-part={app}>
+              <Station station={{ id: `${app}-service`, icon: 'svc', x, y: 366, label: [70, 0], name: `Service ${app}` }} />
+              <Station station={{ id: app, icon: 'pod', x, y: 478, label: [58, 0], name: `Pod ${app}` }} />
+            </g>
+          </>
+        );
+      })}
+    </g>
+
+    <g data-scene="facts">
+      {facts.map(({ part, y, title, lines, good }) => (
+        <g data-part={part}>
+          <rect class:list={['card', { gone: !good }]} x="16" y={y} width="348" height="112" rx="14" />
+          <text class="fact" x="32" y={y + 28}>{title}</text>
+          {lines.map((line, i) => <text class="line" x="32" y={y + 52 + i * 21}>{line}</text>)}
+          <circle class={good ? 'yes' : 'no'} cx="336" cy={y + 24} r="13" />
+          <path class="mark" d={good ? `M330 ${y + 24}l4.500 5 8-10` : `M331 ${y + 19}l10 10m0-10l-10 10`} />
+        </g>
+      ))}
+      <g data-part="next">
+        <path class="reads" d="M190 424V462" /><path class="tip" d="M190 474l-8-13h16z" />
+        <rect class="card next" x="76" y="480" width="228" height="68" rx="14" />
+        <text class="name big" x="190" y="509">Gateway API</text>
+        <text class="detail" x="190" y="530">the newer way: lesson 7</text>
+      </g>
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startIngressMap } from './ingress-map';
+
+  const root = document.querySelector<HTMLElement>('#ingress-diagram');
+  if (root) startIngressMap(root);
+</script>
+
+<style>
+  .entrance { aspect-ratio: 380 / 592; }
+  .entrance .ask { text-anchor: middle; font-size: 13px; }
+  .entrance .fact { font-size: 17px; font-weight: 700; }
+  .entrance .line { font-size: 14px; }
+  .entrance .big { font-size: 17px; }
+  .entrance .next { stroke: var(--line-violet); }
+  .tip { fill: var(--muted); }
+  /* The board gives its rules to the controller. This is not a packet. */
+  .entrance :global(.packet.message path) { stroke: var(--ink); }
+</style>

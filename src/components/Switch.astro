@@ -3,14 +3,16 @@
 interface Props {
   legend: string;
   options: { value: string; label: string }[];
+  /** Needed only when a drawing has several switches. */
+  name?: string;
 }
-const { legend, options } = Astro.props;
+const { legend, options, name = 'mode' } = Astro.props;
 ---
 
-<fieldset data-modes hidden>
+<fieldset data-modes={name} hidden>
   <legend class="visually-hidden">{legend}</legend>
   {options.map(({ value, label }, i) => (
-    <label><input type="radio" name="mode" value={value} checked={i === 0} /><span>{label}</span></label>
+    <label><input type="radio" name={name} value={value} checked={i === 0} /><span>{label}</span></label>
   ))}
 </fieldset>
 

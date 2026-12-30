@@ -57,7 +57,7 @@ export const lessons: Lesson[] = [
     summary: 'The type decides if clients can connect from inside or outside.',
   },
   {
-    number: 6, part: 3, status: 'coming soon', slug: 'ingress',
+    number: 6, part: 3, status: 'open', slug: 'ingress',
     title: 'Ingress: The Web Entrance',
     summary: 'One entrance sends web requests to the right Service.',
   },

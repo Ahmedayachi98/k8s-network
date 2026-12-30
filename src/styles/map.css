@@ -61,3 +61,17 @@
 .netmap .yes { fill: var(--line-green); }
 .netmap .no { fill: var(--stop); }
 .netmap .mark { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.netmap .packet.small .head { stroke-width: 7; }
+.netmap .packet.small .trail { opacity: 0; }
+
+/* The entrance of the cluster (lessons 6, 7 and 8). */
+.netmap .cluster-zone { fill: var(--zone); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 6; stroke-linecap: round; }
+.netmap .card { fill: var(--pill); stroke: var(--node-edge); stroke-width: 2; }
+.netmap [data-lit] > .card { stroke: var(--ink); stroke-width: 2.5; }
+.netmap .card.gone { stroke: var(--stop); stroke-dasharray: 6 5; }
+.netmap .card-title { font-size: 14px; font-weight: 700; }
+.netmap .card-line { font-size: 12.5px; }
+.netmap .soft { fill: var(--muted); }
+.netmap .card-mark { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 1.5; }
+/* An object that is read, not a road for packets. */
+.netmap .reads { fill: none; stroke: var(--muted); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
