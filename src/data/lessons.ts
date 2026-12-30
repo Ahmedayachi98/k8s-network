@@ -47,12 +47,12 @@ export const lessons: Lesson[] = [
     summary: 'One stable address in front of Pods that come and go.',
   },
   {
-    number: 4, part: 2, status: 'coming soon', slug: 'dns', district: 'dns',
+    number: 4, part: 2, status: 'open', slug: 'dns', district: 'dns',
     title: 'DNS: From Name to Address',
     summary: 'Pods ask for a name, and DNS gives them an address.',
   },
   {
-    number: 5, part: 2, status: 'coming soon', slug: 'service-types', district: 'types',
+    number: 5, part: 2, status: 'open', slug: 'service-types', district: 'types',
     title: 'Service Types: Who Can Reach Your App?',
     summary: 'The type decides if clients can connect from inside or outside.',
   },

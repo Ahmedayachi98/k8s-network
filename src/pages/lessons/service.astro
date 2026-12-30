@@ -2,6 +2,7 @@
 import Lesson from '../../layouts/Lesson.astro';
 import Command from '../../components/Command.astro';
 import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
 import ServiceDiagram from '../../components/ServiceDiagram.astro';
 
 const docs = 'https://kubernetes.io/docs';
@@ -114,5 +115,6 @@ const kubectl = `${docs}/reference/kubectl/generated`;
         <Command code="kubectl delete service,deployment web" />
       </li>
     </ol>
+    <NextLesson after={3} />
   </section>
 </Lesson>

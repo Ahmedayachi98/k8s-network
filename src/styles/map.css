@@ -43,3 +43,21 @@
 .netmap .packet .trail { stroke-width: 3; }
 .netmap .packet .head { stroke-width: 8; }
 .netmap .packet.blocked path { stroke: var(--stop); }
+
+/* Drawings with a story (lessons 4 and 5). */
+.netmap .space { fill: var(--zone); stroke: var(--node-edge); stroke-width: 1.5; }
+.netmap .behind { fill: var(--zone); }
+.netmap .to-left { text-anchor: end; }
+.netmap .mono { font-family: var(--mono); font-stretch: 75%; }
+/* A question to DNS is dotted and purple. A real request has a solid track and an orange packet. */
+.netmap .ask-line { fill: none; stroke: var(--line-violet); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 9; }
+.netmap .ask-tip { fill: var(--line-violet); }
+.netmap [data-asks] .packet.message path { stroke: var(--line-violet); }
+.netmap [data-asks] .packet.message .head { stroke-width: 11; }
+.netmap [data-asks] .packet.message .trail { opacity: 0; }
+.netmap .trip-badge { fill: var(--pill); stroke: var(--line-green); stroke-width: 2.5; }
+.netmap .trip-badge.ask-badge { stroke: var(--line-violet); }
+.netmap .trip-number { font-weight: 700; text-anchor: middle; }
+.netmap .yes { fill: var(--line-green); }
+.netmap .no { fill: var(--stop); }
+.netmap .mark { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

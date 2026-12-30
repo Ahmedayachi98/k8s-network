@@ -1,0 +1,229 @@
+---
+import StoryFigure from './StoryFigure.astro';
+import Verdict from './Verdict.astro';
+import Station from './map/Station.astro';
+import { ips } from './city/layouts';
+import { externalIp, nodeIps, nodePort, partner } from './types-map';
+
+// Four drawings in one place. The first three zoom out, and each one adds a new way in.
+const inside = {
+  toService: 'M56 176V294L66 304H210',
+  pods: ['M210 304V360L130 440', 'M210 304V360L290 440'],
+};
+
+/** The nodes are the same in two drawings. Only the height of the cluster on the page is different. */
+function nodes(top: number) {
+  const rail = top + 146;
+  return {
+    top,
+    rail,
+    door: top + 44,
+    pods: [top + 222, top + 292],
+    client: `M214 ${top + 292}V${rail}`,
+    toPods: [
+      `M136 ${rail}V${top + 180}L126 ${top + 190}H72L62 ${top + 200}V${top + 222}`,
+      `M136 ${rail}V${top + 180}L126 ${top + 190}H42L32 ${top + 200}V${top + 282}L42 ${top + 292}H62`,
+    ],
+  };
+}
+const nodePortScene = {
+  name: 'nodeport',
+  ...nodes(146),
+  // From the outside client to each node.
+  ways: ['M56 44V82L66 92H92L102 102V292', 'M56 44V82L66 92H268L278 102V292'],
+  tracks: [
+    { part: 'outside', d: 'M56 44V82L66 92H92L102 102V292' },
+    { part: 'outside', d: 'M56 44V82L66 92H268L278 102V292' },
+  ],
+};
+const balancerScene = {
+  name: 'balancer',
+  ...nodes(172),
+  ways: ['M56 36V130L66 140H92L102 150V318', 'M56 36V130L66 140H268L278 150V318'],
+  tracks: [
+    { part: 'outside', d: 'M56 36V130L66 140H84' },
+    { part: 'beyond', d: 'M102 140V318' },
+    { part: 'beyond', d: 'M278 140V318' },
+  ],
+};
+const scenes = [nodePortScene, balancerScene];
+
+const ask = { question: 'M84 424H290', answer: 'M290 436H84', direct: 'M84 430V150L94 140H200' };
+const on = (d: string) => d.replace('M', 'L');
+const trips: Record<string, string> = {
+  'inside-0': inside.toService + on(inside.pods[0]!),
+  'inside-1': inside.toService + on(inside.pods[1]!),
+  'inside-stop': 'M56 44V122',
+  'balancer-stop': 'M56 36V130L66 140H100',
+  ...ask,
+};
+for (const { name, ways, client, toPods } of scenes) {
+  ways.forEach((way, i) => (trips[`${name}-node${i + 1}`] = way + on(toPods[i]!)));
+  trips[`${name}-inside`] = client + on(toPods[1]!);
+}
+const doors = [102, 278];
+---
+
+<StoryFigure
+  id="types-diagram"
+  label="Service types diagram"
+  description={`A client inside the cluster and a client outside try to reach the app. With ClusterIP, the inside client reaches the Service web, ${ips.webService}, and the outside client is blocked. With NodePort, both nodes open port ${nodePort}, and the outside client can enter through each node, also the one without a Pod of the app. With LoadBalancer, one external address, ${externalIp}, is in front of the nodes. With ExternalName, DNS answers with another name, ${partner}, and the client goes there directly.`}
+  status="Client inside uses the cluster IP and reaches the app."
+  legend="Does the cluster have a load balancer provider?"
+  options={[{ value: 'with', label: 'With provider' }, { value: 'without', label: 'Without provider' }]}
+  legends={{
+    inside: 'Zone = cluster. Station = client or Pod. Orange packet = the request. The IPs are examples.',
+    'nodeport balancer': 'Large zone = cluster. Small zones = nodes. Station = client or Pod. Orange packet = the request. The IPs are examples.',
+    name: 'Zone = cluster. Purple dots = the question to DNS and its answer. Orange packet = the request. The IP is an example.',
+  }}
+>
+  <svg class="drawing types" viewBox="0 0 380 592" data-map data-asks aria-hidden="true">
+    <g data-scene="inside" data-on>
+      <rect class="cluster-zone" x="8" y="108" width="364" height="472" rx="22" />
+      <text class="area" x="28" y="560">Cluster</text>
+      <g data-part="outside">
+        <path class="track-edge" d="M56 44V106" /><path class="track pink" d="M56 44V106" />
+        <path class="shut" d="M40 108H72" />
+        <Station station={{ id: 'outside', icon: 'internet', x: 56, y: 44, label: [80, 0], name: 'Client outside' }} />
+      </g>
+      <Verdict x={270} y={44} reaches={false} />
+
+      <g data-part="inside">{[inside.toService, ...inside.pods].map((d) => <><path class="track-edge" d={d} /><path class="track green" d={d} /></>)}</g>
+      {[[56, 176], [130, 440], [290, 440]].map(([cx, cy]) => <circle class="behind" cx={cx} cy={cy} r="17" />)}
+      <rect class="behind" x="104" y="250" width="212" height="66" rx="14" />
+      <g data-part="inside"><Station station={{ id: 'inside', icon: 'pod', x: 56, y: 176, label: [76, 0], name: 'Client inside' }} /></g>
+      <Verdict x={270} y={176} reaches />
+      <g data-part="service">
+        <rect class="service" x="104" y="250" width="212" height="66" rx="14" />
+        <text class="name" x="210" y="271">Service web</text>
+        <text class="detail" x="210" y="289">ClusterIP {ips.webService}</text>
+        <path class="track green rail" d="M104 304H316" />
+      </g>
+      <g data-part="pods">
+        <Station station={{ id: 'web0', icon: 'pod', x: 130, y: 440, label: [0, 42], name: 'Pod web', detail: ips.web[0] }} />
+        <Station station={{ id: 'web1', icon: 'pod', x: 290, y: 440, label: [0, 42], name: 'Pod web', detail: ips.web[1] }} />
+      </g>
+    </g>
+
+    {scenes.map(({ name, top, rail, door, pods, client, toPods, tracks }) => (
+      <g data-scene={name}>
+        <rect class="cluster-zone" x="8" y={top} width="364" height="400" rx="22" />
+        <text class="area to-left" x="366" y={top - 9}>Cluster</text>
+        {[18, 194].map((x, i) => (
+          <g data-part="node">
+            <rect class="node" x={x} y={top + 14} width="168" height="372" rx="16" fill="var(--node)" />
+            <text class="strong" x={x + 12} y={top + 356}>Node {i + 1}</text>
+            <text class="mono soft" x={x + 12} y={top + 374}>{nodeIps[i]}</text>
+          </g>
+        ))}
+
+        {tracks.map(({ part, d }) => <g data-part={part}><path class="track-edge" d={d} /><path class="track blue" d={d} /></g>)}
+        <g data-part="inside"><path class="track-edge" d={client} /><path class="track green" d={client} /></g>
+        <g data-part="service">{toPods.map((d) => <><path class="track-edge" d={d} /><path class="track green" d={d} /></>)}</g>
+
+        {/* Solid shapes under the dim parts, so the tracks do not show through them. */}
+        <circle class="behind" cx="56" cy={name === 'balancer' ? 36 : 44} r="17" />
+        {doors.map((x) => <rect class="behind" x={x - 50} y={door - 14} width="100" height="28" rx="8" />)}
+        <rect class="behind" x="84" y={top + 92} width="212" height="66" rx="14" />
+        {[[62, pods[0]], [62, pods[1]], [214, pods[1]]].map(([cx, cy]) => <circle class="behind" cx={cx} cy={cy} r="17" />)}
+        {name === 'balancer' && <rect class="behind" x="84" y="86" width="212" height="66" rx="14" />}
+
+        <g data-part="outside"><Station station={{ id: 'outside', icon: 'internet', x: 56, y: name === 'balancer' ? 36 : 44, label: [80, 0], name: 'Client outside' }} /></g>
+        <g data-when="outside-reaches"><Verdict x={270} y={name === 'balancer' ? 36 : 44} reaches /></g>
+        <g data-when="outside-blocked"><Verdict x={270} y={name === 'balancer' ? 36 : 44} reaches={false} /></g>
+
+        {doors.map((x) => (
+          <g data-part="door">
+            <rect class="door" x={x - 50} y={door - 14} width="100" height="28" rx="8" />
+            <text class="name" x={x} y={door + 4.5}>port {nodePort}</text>
+          </g>
+        ))}
+        <g data-part="service">
+          <rect class="service" x="84" y={top + 92} width="212" height="66" rx="14" />
+          <text class="name" x="190" y={top + 113}>Service web</text>
+          <text class="detail" x="190" y={top + 131}>ClusterIP {ips.webService}</text>
+          <path class="track green rail" d={`M84 ${rail}H296`} />
+        </g>
+        <g data-part="pods">
+          {pods.map((y, i) => <Station station={{ id: `web${i}`, icon: 'pod', x: 62, y, label: [70, 0], name: 'Pod web', detail: ips.web[i] }} />)}
+        </g>
+        <text class="detail" x="290" y={top + 216}>No Pod of</text>
+        <text class="detail" x="290" y={top + 233}>the app here</text>
+        <g data-part="inside"><Station station={{ id: 'inside', icon: 'pod', x: 214, y: top + 292, label: [80, 0], name: 'Client inside' }} /></g>
+        <Verdict x={294} y={top + 326} reaches />
+
+        {name === 'balancer' && (
+          <g data-part="balancer">
+            <g data-when="provider">
+              <rect class="balancer" x="84" y="86" width="212" height="66" rx="14" />
+              <text class="name" x="190" y="107">Load balancer</text>
+              <text class="detail mono" x="190" y="125">{externalIp}</text>
+              <path class="track blue rail" d="M84 140H296" />
+            </g>
+            <g data-when="no-provider">
+              <rect class="balancer missing" x="84" y="86" width="212" height="66" rx="14" />
+              <text class="name" x="190" y="107">No load balancer</text>
+              <text class="detail" x="190" y="127">EXTERNAL-IP: pending</text>
+            </g>
+          </g>
+        )}
+      </g>
+    ))}
+
+    <g data-scene="name">
+      <rect class="cluster-zone" x="8" y="226" width="364" height="354" rx="22" />
+      <text class="area" x="28" y="560">Cluster</text>
+      <text class="area" x="28" y="60">Outside the cluster</text>
+
+      <g data-part="direct">
+        <path class="track-edge" d={ask.direct} /><path class="track green" d={ask.direct} />
+        <circle class="trip-badge" cx="110" cy="196" r="12" /><text class="trip-number" x="110" y="200.5">3</text>
+      </g>
+      {[[200, 140], [84, 430], [290, 430]].map(([cx, cy]) => <circle class="behind" cx={cx} cy={cy} r="17" />)}
+      <g data-part="partner"><Station station={{ id: 'partner', icon: 'internet', x: 200, y: 140, label: [84, 0], name: partner, detail: 'another place' }} /></g>
+
+      <g data-part="only-name">
+        <text class="strong" x="112" y="264">Service partner</text>
+        <text class="soft" x="112" y="284">type ExternalName: only a name.</text>
+        <text class="soft" x="112" y="302">No cluster IP, no proxy, no Pod.</text>
+      </g>
+      <g data-part="question">
+        <path class="ask-line" d={ask.question} /><path class="ask-tip" d="M270 424l-12-7v14z" />
+        <circle class="trip-badge ask-badge" cx="124" cy="350" r="12" /><text class="trip-number" x="124" y="354.5">1</text>
+        <text class="strong" x="144" y="355">“Where is partner?”</text>
+      </g>
+      <g data-part="answer">
+        <path class="ask-line" d={ask.answer} /><path class="ask-tip" d="M104 436l12-7v14z" />
+        <circle class="trip-badge ask-badge" cx="124" cy="384" r="12" /><text class="trip-number" x="124" y="388.5">2</text>
+        <text class="strong" x="144" y="389">“Use {partner}”</text>
+      </g>
+      <g data-part="direct question answer"><Station station={{ id: 'inside', icon: 'pod', x: 84, y: 430, label: [0, 36], name: 'Client inside' }} /></g>
+      <Verdict x={84} y={498} reaches />
+      <g data-part="question answer"><Station station={{ id: 'dns', icon: 'dns', x: 290, y: 430, label: [0, 42], name: 'DNS Service', detail: ips.dns }} /></g>
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startTypesMap } from './types-map';
+
+  const root = document.querySelector<HTMLElement>('#types-diagram');
+  if (root) startTypesMap(root);
+</script>
+
+<style>
+  .types { aspect-ratio: 380 / 592; }
+  .cluster-zone { fill: var(--zone); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 6; stroke-linecap: round; }
+  .service { fill: var(--pill); stroke: var(--line-green); stroke-width: 2; }
+  .balancer { fill: var(--pill); stroke: var(--line-blue); stroke-width: 2; }
+  .missing { stroke: var(--stop); stroke-dasharray: 6 5; }
+  .door { fill: var(--pill); stroke: var(--line-blue); stroke-width: 2; }
+  [data-lit] > .door { stroke: var(--ink); stroke-width: 3; }
+  .shut { fill: none; stroke: var(--stop); stroke-width: 7; stroke-linecap: round; }
+  .types .rail { stroke-linecap: butt; }
+  .types .strong { font-weight: 600; }
+  .types .soft { fill: var(--muted); }
+</style>

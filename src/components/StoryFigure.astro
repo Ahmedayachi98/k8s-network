@@ -1,0 +1,68 @@
+---
+import CityBackground from './map/CityBackground.astro';
+import Switch from './Switch.astro';
+
+/** The frame of a lesson drawing that tells a story: panel, buttons, one sentence, caption. The drawings go in the default slot. */
+interface Props {
+  id: string;
+  label: string;
+  /** The same story in words, for screen readers. */
+  description: string;
+  status: string;
+  legend: string;
+  options: { value: string; label: string }[];
+  /** One legend for each scene. A key can name several scenes. The first one is on at the start. */
+  legends: Record<string, string>;
+}
+const { id, label, description, status, legend, options, legends } = Astro.props;
+---
+
+<figure id={id} tabindex="-1" aria-label={label}>
+  <p class="visually-hidden">{description}</p>
+  <div class="panel netmap">
+    <div class="streets"><CityBackground /></div>
+    <slot />
+  </div>
+  <div class="controls needs-js">
+    <button class="button" type="button" data-pause>Pause</button>
+    <button class="button" type="button" data-replay hidden>Replay</button>
+    <Switch legend={legend} options={options} />
+  </div>
+  <p class="status needs-js" role="status" data-status>{status}</p>
+  <figcaption>{Object.entries(legends).map(([scenes, text], i) => <span data-legend={scenes} hidden={i > 0}>{text}</span>)}</figcaption>
+</figure>
+
+<style>
+  figure { margin: 0; }
+  figure:focus { outline: none; }
+  .panel { position: relative; display: grid; max-width: 26rem; margin-inline: auto; overflow: hidden; border: 1px solid var(--node-edge); border-radius: 1.25rem; }
+  .streets { position: absolute; inset: 0; opacity: 0.35; }
+  .streets :global(.city) { mask-image: none; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 26rem; margin: 1.25rem auto 0; }
+  .controls .button { padding-inline: 1.1rem; }
+  /* Room for two lines, so the page does not jump when the sentence changes. */
+  .status { min-height: 3.2em; max-width: 26rem; margin: 0.75rem auto 0.25rem; }
+  figcaption { max-width: 26rem; margin-inline: auto; color: var(--muted); font-size: 0.875rem; }
+
+  /* All drawings of a figure share one place. A script lights up one of them. */
+  .panel :global(.drawing) { position: relative; grid-area: 1 / 1; display: block; width: 100%; }
+  .panel :global(.drawing [data-scene]) { opacity: 0; visibility: hidden; transform: scale(1.25); transform-origin: 50% 45%; transition: opacity 0.5s, transform 0.7s, visibility 0s 0.5s; }
+  .panel :global(.drawing [data-scene][data-on]) { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  /* A scene that is left behind becomes smaller, like a camera that moves away. */
+  .panel :global(.drawing [data-scene][data-behind]) { transform: scale(0.75); }
+  :global(html:not(.js)) .panel :global(.drawing [data-scene]:first-of-type) { opacity: 1; visibility: visible; transform: none; }
+
+  .panel :global([data-part]) { opacity: 0.5; transition: opacity 0.4s; }
+  .panel :global([data-part][data-lit]), :global(html:not(.js)) .panel :global([data-part]) { opacity: 1; }
+  .panel :global([data-when]:not([data-on])) { display: none; }
+
+  @media (min-width: 53rem) {
+    /* The figure stays on screen while the text scrolls, so it must fit in the window. */
+    .panel { width: fit-content; }
+    .panel :global(.drawing) { width: auto; max-width: 100%; height: max(30rem, 100svh - 23rem); max-height: 35rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel :global(.drawing [data-scene]) { transform: none !important; }
+  }
+</style>

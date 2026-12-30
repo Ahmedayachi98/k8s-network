@@ -1,0 +1,226 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import TypesDiagram from '../../components/TypesDiagram.astro';
+import { commands } from '../../data/types-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const service = `${docs}/concepts/services-networking/service/`;
+const kubectl = `${docs}/reference/kubectl/generated`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Service Types: Who Can Reach Your App?"
+  description="Compare ClusterIP, NodePort, LoadBalancer and ExternalName, and see which clients can connect."
+  steps={7}
+  pictureFirst
+>
+  <TypesDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">ClusterIP: only from inside</h2>
+    <p>
+      A Service has a type. <a href={`${service}#publishing-services-service-types`}>The type decides how clients can reach the Service</a>.
+      Follow two clients in this lesson: one is a Pod inside the cluster, the other is outside.
+    </p>
+    <p>
+      <a href={`${service}#publishing-services-service-types`}><code>ClusterIP</code> is the default type</a>. The Service gets an IP that works only inside the cluster.
+    </p>
+    <ul>
+      <li><strong>Client inside</strong> reaches the app.</li>
+      <li><strong>Client outside</strong> is blocked.</li>
+    </ul>
+    <p>This is a good choice for a database, or for any app that only other Pods use.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">NodePort: a door on every node</h2>
+    <p>
+      With <code>NodePort</code>, <a href={`${service}#type-nodeport`}>every node opens the same port</a>. Here it is <code>30080</code>. By default, the port is between <code>30000</code> and <code>32767</code>.
+    </p>
+    <p>
+      The outside client uses the IP of a node and this port: <code>192.168.0.11:30080</code>. It works only if the client can reach the node, and <a href={`${docs}/tasks/access-application-cluster/service-access-application-cluster/#creating-a-service-for-an-application-running-in-two-pods`}>if the firewall allows this port</a>.
+    </p>
+    <p>
+      The client can enter through any node. Node 2 has no Pod of the app, but <a href={`${service}#type-nodeport`}>it sends the request to a ready Pod</a> on Node 1.
+    </p>
+    <LookAtPicture>the second packet enters through Node 2.</LookAtPicture>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">LoadBalancer: one public address</h2>
+    <p>
+      Node IPs can change, and clients do not want to choose a node. With <code>LoadBalancer</code>, <a href={`${service}#loadbalancer`}>a load balancer stands in front of the nodes</a>.
+      Clients use one external address, here <code>203.0.113.10</code>.
+    </p>
+    <p>
+      Kubernetes does not create the load balancer itself. <a href={`${service}#publishing-services-service-types`}>A cloud provider does this, or you install another load balancer</a>.
+    </p>
+    <p>
+      Without a provider, nobody gives the Service an address. Then <code>kubectl get service</code> shows <code>EXTERNAL-IP</code> as <code>&lt;pending&gt;</code>, and it stays like this.
+    </p>
+    <p class="note">
+      <strong>Without a provider:</strong> The external address does not work. <a href={`${service}#loadbalancer`}>The node port</a> can still work, <a href={`${service}#type-nodeport`}>if the client can reach a node</a>.
+    </p>
+    <LookAtPicture>choose “Without provider”. Client outside is blocked again.</LookAtPicture>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Each type adds something</h2>
+    <p><a href={`${service}#publishing-services-service-types`}>These three types build on each other</a>:</p>
+    <div class="table" tabindex="0" role="region" aria-label="What each type has">
+      <table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Cluster IP</th><th scope="col">Node port</th><th scope="col">External address</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ClusterIP</th><td>Yes</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">NodePort</th><td>Yes</td><td>Yes</td><td>No</td></tr>
+          <tr><th scope="row">LoadBalancer</th><td>Yes</td><td>Normally yes</td><td>Yes, from a provider</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>So the inside client can always use the cluster IP, with all three types.</p>
+    <p>Why “normally”? <a href={`${service}#load-balancer-nodeport-allocation`}>You can turn off the node port</a>, if your load balancer sends traffic directly to Pods.</p>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">ExternalName: only another name</h2>
+    <p>
+      <code>ExternalName</code> is different. It does not open a way in. It gives a name inside the cluster to something in another place.
+    </p>
+    <p>
+      The client asks DNS for <code>partner</code>. <a href={`${service}#externalname`}>DNS answers with another name</a>: <code>example.com</code>. Then the client goes there directly.
+    </p>
+    <p>There is no cluster IP, no proxy and no Pod behind this Service. The name <code>partner</code> works only inside the cluster.</p>
+    <p class="note">
+      <strong>Be careful with web addresses:</strong> <a href={`${service}#externalname`}>HTTP and HTTPS can have problems with this type</a>, because the other server does not know the name <code>partner</code>.
+    </p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">Which one do you need?</h2>
+    <dl>
+      <div><dt>Only clients inside the cluster</dt><dd><strong>ClusterIP</strong></dd></div>
+      <div><dt>A quick test from outside</dt><dd><strong>NodePort</strong></dd></div>
+      <div><dt>One public app</dt><dd><strong>LoadBalancer</strong></dd></div>
+      <div>
+        <dt>Many web apps</dt>
+        <dd>
+          <strong>Ingress or Gateway API</strong>. They are not Service types. <a href={`${docs}/concepts/services-networking/ingress/#what-is-ingress`}>One entrance can send web requests to many Services</a>.
+          You will learn them in lessons 6 and 7.
+        </dd>
+      </div>
+      <div><dt>A name for something outside the cluster</dt><dd><strong>ExternalName</strong></dd></div>
+    </dl>
+    <p>Start with ClusterIP. Open your app to the outside only when you need it.</p>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${kind}/quick-start/`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        Create a practice cluster with two nodes. <a href={`${kind}/configuration/#extra-port-mappings`}>The port mapping opens port <code>30080</code> of the first node on your computer</a>.
+        <Command code={commands.create} />
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Create the app with 2 Pods, and a client Pod inside the cluster.
+        <Command code={commands.app} />
+      </li>
+      <li>
+        Create four Services. First, a ClusterIP. <a href={`${kubectl}/kubectl_expose/`}>You do not need to write the type, because it is the default</a>.
+        <Command code={commands.clusterIp} />
+        A NodePort, with port <code>30080</code>:
+        <Command code={commands.nodePort} />
+        A LoadBalancer:
+        <Command code={commands.loadBalancer} />
+        And an ExternalName:
+        <Command code={commands.externalName} />
+      </li>
+      <li>
+        Compare them.
+        <Command code={commands.list} />
+        The first three have a <code>CLUSTER-IP</code>. <code>web-public</code> also has a node port, but its <code>EXTERNAL-IP</code> is <code>&lt;pending&gt;</code>: kind alone has no load balancer.
+        <code>partner</code> has only a name. The Service <code>kubernetes</code> was there before.
+      </li>
+      <li>
+        <strong>ClusterIP, from inside:</strong>
+        <Command code={commands.inside} />
+        The answer is the name of a Pod. If you see <code>Could not connect to server</code>, the new Service is not ready yet. Wait a moment and try again.
+      </li>
+      <li>
+        <strong>ClusterIP, from outside.</strong> Your computer is the outside client.
+        <Command code={commands.outside} />
+        This fails, after 5 seconds at most. The outside client is blocked.
+      </li>
+      <li>
+        <strong>NodePort, from outside:</strong>
+        <Command code={commands.nodePortLocal} />
+        This works on Linux and macOS. Now see where the Pods run:
+        <Command code={commands.where} />
+        Both are on <code>k8s-network-test-worker</code>. But your request entered through the other node, which has no Pod of the app.
+      </li>
+      <li>
+        <strong>Only on Linux, without Docker Desktop:</strong> use the IP of each node.
+        <Command code={commands.nodePortNodes} />
+        Both nodes answer. <a href={`${kind}/configuration/#extra-port-mappings`}>With Docker Desktop, for example on macOS, your computer cannot reach the node IPs</a>. This is why the cluster has a port mapping.
+      </li>
+      <li>
+        A NodePort Service also has a cluster IP, so the inside client can use it too.
+        <Command code={commands.nodePortInside} />
+      </li>
+      <li>
+        <strong>ExternalName:</strong> ask DNS for <code>partner</code>.
+        <Command code={commands.alias} />
+        The <code>CNAME</code> line is the answer with another name: <code>example.com</code>. The lines below it are its IPs, outside your cluster.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <p class="note">
+      <strong>Do you want a real external address on kind?</strong> <a href={`${kind}/loadbalancer/`}>Cloud Provider KIND can create a load balancer</a>. You do not need it for this lesson.
+    </p>
+
+    <h3>Summary</h3>
+    <ol>
+      <li>ClusterIP: only clients inside the cluster.</li>
+      <li>NodePort: also from outside, with a node IP and a port. LoadBalancer: from outside, with one address.</li>
+      <li>ExternalName: only another name in DNS.</li>
+    </ol>
+    <NextLesson after={5} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  .table { max-width: 38rem; margin-bottom: 1rem; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.4; }
+  th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+</style>
