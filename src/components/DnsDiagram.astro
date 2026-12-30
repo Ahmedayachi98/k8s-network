@@ -29,8 +29,10 @@ const rows = [0, 1, 2].map((i) => 296 + i * 64);
   label="DNS diagram"
   description={`Pod web asks the DNS Service, ${ips.dns}, where db is. A CoreDNS Pod behind the DNS Service gives the answer: ${ips.dbService}, the IP of the Service db. Then web sends its real request to the Service db, which leads to the Pod db. This request does not go through DNS. Later drawings show the parts of the name db.shop.svc.cluster.local, and how a Pod completes a short name.`}
   status="Pod web needs the Service db. It knows only the name."
-  legend="Where is the Pod that asks?"
-  options={[{ value: 'same', label: 'Same namespace' }, { value: 'other', label: 'Other namespace' }]}
+  switches={[{
+    legend: 'Where is the Pod that asks?',
+    options: [{ value: 'same', label: 'Same namespace' }, { value: 'other', label: 'Other namespace' }],
+  }]}
   legends={{
     map: 'Zone = namespace. Purple dots = the question to DNS and its answer. Orange packet = the real request. The IPs are examples.',
     name: 'Station = one part of the name.',

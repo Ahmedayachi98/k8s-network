@@ -1,0 +1,29 @@
+---
+/** A Kubernetes object on a drawing: a board with a title and short lines. It is never on the road of a packet. */
+interface Props {
+  x: number;
+  y: number;
+  width: number;
+  title: string;
+  /** "mark" puts a frame around the line in the moments that name it in "when". "text" is a word that a script can change. */
+  lines?: { text: string; mark?: string; slot?: string; mono?: boolean }[];
+  part?: string;
+  /** Drawn in red, for something that is missing. */
+  gone?: boolean;
+}
+const { x, y, width, title, lines = [], part, gone = false } = Astro.props;
+const ROW = 22;
+const height = 36 + lines.length * ROW;
+---
+
+<rect class="behind" x={x} y={y} width={width} height={height} rx="12" />
+<g data-part={part}>
+  <rect class:list={['card', { gone }]} x={x} y={y} width={width} height={height} rx="12" />
+  <text class="card-title" x={x + 12} y={y + 23}>{title}</text>
+  {lines.map(({ text, mark, slot, mono = true }, i) => (
+    <g>
+      {mark && <rect class="card-mark" data-when={mark} x={x + 5} y={y + 31 + i * ROW} width={width - 10} height={ROW - 2} rx="6" />}
+      <text class:list={['card-line', { mono, soft: !mono }]} x={x + 12} y={y + 45.500 + i * ROW} data-text={slot}>{text}</text>
+    </g>
+  ))}
+</g>

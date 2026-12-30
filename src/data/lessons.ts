@@ -57,17 +57,17 @@ export const lessons: Lesson[] = [
     summary: 'The type decides if clients can connect from inside or outside.',
   },
   {
-    number: 6, part: 3, status: 'coming soon', slug: 'ingress',
+    number: 6, part: 3, status: 'open', slug: 'ingress',
     title: 'Ingress: The Web Entrance',
     summary: 'One entrance sends web requests to the right Service.',
   },
   {
-    number: 7, part: 3, status: 'coming soon', slug: 'gateway-api', district: 'gateway',
+    number: 7, part: 3, status: 'open', slug: 'gateway-api', district: 'gateway',
     title: 'Gateway API: The New Entrance',
     summary: 'A newer way to bring traffic in, with Gateways and routes.',
   },
   {
-    number: 8, part: 3, status: 'coming soon', slug: 'gateway-api-in-practice',
+    number: 8, part: 3, status: 'open', slug: 'gateway-api-in-practice',
     title: 'Gateway API in Practice: TLS, Filters and Canary',
     summary: 'Use HTTPS, change requests, and test a new version with a little traffic.',
   },

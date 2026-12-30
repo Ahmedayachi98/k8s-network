@@ -1,0 +1,18 @@
+---
+/** The end of each "Try it" of lessons 6, 7 and 8: what was really tested, and when. */
+import { versions } from '../data/entrance';
+
+interface Props {
+  gatewayApi?: boolean;
+}
+const { gatewayApi = false } = Astro.props;
+const list = [
+  `kind ${versions.kind}`,
+  `Kubernetes ${versions.kubernetes}`,
+  ...(gatewayApi ? [`Gateway API ${versions.gatewayApi} (Standard channel)`] : []),
+  `Traefik ${versions.traefik}`,
+  `whoami ${versions.whoami}`,
+];
+---
+
+<p class="note"><strong>Tested on Linux, {versions.date}:</strong> {list.join(', ')}.</p>

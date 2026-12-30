@@ -1,0 +1,237 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import GatewayDiagram from '../../components/GatewayDiagram.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import Tested from '../../components/Tested.astro';
+import { installGuide, versions } from '../../data/entrance';
+import { commands, route } from '../../data/gateway-commands';
+import { ingress } from '../../data/ingress-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const gateway = `${docs}/concepts/services-networking/gateway/`;
+const project = 'https://gateway-api.sigs.k8s.io';
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+const traefik = 'https://doc.traefik.io/traefik/v3.8';
+
+// The same shop rules, without the second host name of lesson 6.
+const ingressShop = ingress.slice(0, ingress.indexOf('  - host: api.example.com')).trim();
+---
+
+<Lesson
+  title="Gateway API: The New Entrance"
+  description="See how Gateway API splits one entrance into three parts, and who manages each part."
+  steps={8}
+  pictureFirst
+>
+  <GatewayDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">Why a new entrance?</h2>
+    <p>With Ingress, one object holds everything. This is fine for simple rules. But some things are hard:</p>
+    <ul>
+      <li>rules that look at the headers of a request</li>
+      <li>traffic splitting, for example 90% to the old version and 10% to the new one</li>
+      <li>other protocols than HTTP</li>
+      <li>several teams that share one entrance</li>
+    </ul>
+    <p>
+      Many controllers add such features with annotations. <a href={`${project}/guides/getting-started/migrating-from-ingress/#reasons-to-switch-to-gateway-api`}>These settings are different for each controller</a>, so you cannot simply move them to another one.
+    </p>
+    <p>
+      <a href={gateway}>Gateway API is the newer way</a>. It splits the entrance into three separate parts. This lesson uses Gateway API {versions.gatewayApi}.
+    </p>
+    <LookAtPicture>one board becomes three parts: GatewayClass, Gateway and HTTPRoute.</LookAtPicture>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">GatewayClass: who does the work</h2>
+    <p>
+      In lesson 6, you learned that rules need a controller. This is still true. <a href={`${gateway}#api-kind-gateway-class`}>A GatewayClass names the controller that does the work</a>.
+    </p>
+    <p>A cluster can have several classes, for example one for public traffic and one for internal traffic.</p>
+    <p>Often you do not write the GatewayClass yourself. The controller or your cloud provider can bring it.</p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Gateway: the entrance</h2>
+    <p>
+      <a href={`${gateway}#api-kind-gateway`}>A Gateway is the entrance</a>. It says where traffic can come in. It has one or more <strong>listeners</strong>: each has a port and a protocol.
+    </p>
+    <p>Our Gateway listens on port <code>80</code> for <code>HTTP</code>. It also names its GatewayClass.</p>
+    <p>A Gateway does not say where requests go next. That is the job of the third part.</p>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">HTTPRoute: the way to a Service</h2>
+    <p>
+      <a href={`${gateway}#api-kind-httproute`}>An HTTPRoute holds the rules for HTTP requests</a>. It connects to a Gateway and leads to Services.
+    </p>
+    <p>The shop has the same rules as in lesson 6:</p>
+    <ul>
+      <li><code>shop.example.com/</code> goes to the Service <code>web</code>.</li>
+      <li><code>shop.example.com/api</code> goes to the Service <code>api</code>.</li>
+    </ul>
+    <p>Many HTTPRoutes can use the same Gateway. So each app can have its own rules.</p>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Who manages what?</h2>
+    <p><a href={`${project}/docs/concepts/roles-and-personas/#key-roles-and-personas`}>Gateway API is made for three roles</a>:</p>
+    <dl>
+      <div><dt>Infrastructure provider</dt><dd>manages the <strong>GatewayClass</strong>. Often a cloud provider or a platform team.</dd></div>
+      <div><dt>Cluster operator</dt><dd>manages the <strong>Gateway</strong>: ports, protocols, and who may use it.</dd></div>
+      <div><dt>App developer</dt><dd>manages the <strong>HTTPRoute</strong> of an app.</dd></div>
+    </dl>
+    <p>
+      So a developer can change the rules of one app, without changing the entrance for all. In a small team, one person can have all three roles.
+    </p>
+    <LookAtPicture>each person lights up their own part.</LookAtPicture>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">Control plane and data plane</h2>
+    <p>A controller has two jobs:</p>
+    <ul>
+      <li>The <strong>control plane</strong> reads the objects and sets up the entrance.</li>
+      <li>The <strong>data plane</strong> carries the packets.</li>
+    </ul>
+    <p>
+      A request goes only through the data plane. In some controllers these are two separate programs. <strong>In Traefik, one program does both jobs</strong>.
+    </p>
+    <p>
+      This control plane is not the <a href={`${docs}/concepts/overview/components/#control-plane-components`}>control plane of Kubernetes</a>. It belongs to the Gateway controller.
+    </p>
+    <p>
+      For other traffic there are other routes: <a href={`${project}/docs/concepts/api-overview/`}>GRPCRoute, TLSRoute, TCPRoute and UDPRoute</a>. Not every controller supports all of them.
+    </p>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">The same shop, side by side</h2>
+    <p>Here are the same rules, first with Ingress, then with Gateway API.</p>
+    <details>
+      <summary>Ingress: one object</summary>
+      <Command code={ingressShop} />
+    </details>
+    <details>
+      <summary>Gateway API: the HTTPRoute</summary>
+      <Command code={route.trim()} />
+    </details>
+    <p>
+      The HTTPRoute names its Gateway in <code>parentRefs</code>. The Gateway has the port, and the GatewayClass has the controller. <a href={`${gateway}#migrating-from-ingress`}>Gateway API does not read Ingress objects</a>: to change, you write new objects.
+    </p>
+    <p>
+      Objects you write: one with Ingress, two with Gateway API (Gateway and HTTPRoute). Both also use a class: <a href={`${docs}/concepts/services-networking/ingress/#ingress-class`}>IngressClass</a> or GatewayClass.
+    </p>
+    <h3>Some controllers</h3>
+    <p>
+      In alphabetical order, with no ranking: Cilium, Envoy Gateway, Istio, Kong Operator, NGINX Gateway Fabric, Traefik. <a href={`${project}/docs/implementations/list/`}>The official list</a> has many more, and shows what each one supports.
+    </p>
+  </section>
+
+  <section id="step-8">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>
+      We use the controller Traefik again. It is an example, not a recommendation: other controllers work too, and <a href={`${project}/docs/implementations/list/`}>the Gateway API project has a list of them</a>.
+    </p>
+    <p>This Traefik setup is for practice only. For real use, follow <a href={installGuide}>the official install guide</a>.</p>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${kind}/quick-start/`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        Create a practice cluster.
+        <Command code={commands.create} />
+        <p class="after">
+          kind has no load balancer, so we use a NodePort. <a href={`${kind}/configuration/#extra-port-mappings`}>The port mapping connects port <code>8080</code> of your computer to port <code>30080</code> of the node</a>. This works on Linux and macOS.
+        </p>
+        <p class="after"><strong>Is port 8080 already in use?</strong> Choose another <code>hostPort</code>, for example <code>8090</code>, and use it in all <code>curl</code> commands too.</p>
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Create the two apps of the shop.
+        <Command code={commands.apps} />
+      </li>
+      <li>
+        Install Gateway API. <a href={gateway}>It is not a built-in part of Kubernetes</a>, so you add its object types first.
+        <Command code={commands.crds} />
+      </li>
+      <li>
+        Install the controller. First, <a href={`${traefik}/reference/install-configuration/providers/kubernetes/kubernetes-gateway/`}>the rights that Traefik needs</a>:
+        <Command code={commands.rbac} />
+        Then Traefik and its NodePort Service:
+        <Command code={commands.controller} />
+      </li>
+      <li>
+        <strong>Part 1, the GatewayClass:</strong>
+        <Command code={commands.gatewayClass} />
+      </li>
+      <li>
+        <strong>Part 2, the Gateway:</strong>
+        <Command code={commands.gateway} />
+        Look at both.
+        <Command code={commands.look} />
+        You should see <code>ACCEPTED True</code> and <code>PROGRAMMED True</code>. The controller found them and the entrance is ready. If not, wait a few seconds. <code>ADDRESS</code> can stay empty here.
+      </li>
+      <li>
+        Send a request before there is a route.
+        <Command code={commands.early} />
+        The answer is <code>404 page not found</code>. The entrance is open, but it knows no way.
+      </li>
+      <li>
+        <strong>Part 3, the HTTPRoute:</strong>
+        <Command code={commands.route} />
+        Is it connected?
+        <Command code={commands.status} />
+        You should see <code>Accepted=True</code> (the Gateway takes the route) and <code>ResolvedRefs=True</code> (the Services exist).
+      </li>
+      <li>
+        <strong>Now a real request:</strong>
+        <Command code={commands.web} />
+        The first line is <code>Name: web</code>. And the path <code>/api</code>:
+        <Command code={commands.api} />
+        This app answers <code>/api</code> in JSON. The <code>hostname</code> starts with <code>api-</code>.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested gatewayApi />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>GatewayClass: which controller does the work.</li>
+      <li>Gateway: the entrance, with its ports and protocols.</li>
+      <li>HTTPRoute: the rules that lead to Services.</li>
+    </ol>
+    <NextLesson after={7} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  details { max-width: 38rem; margin: 0 0 0.75rem; }
+  summary { padding: 0.6rem 0; font-weight: 700; cursor: pointer; }
+  .after { margin: 0.75rem 0 0; }
+</style>

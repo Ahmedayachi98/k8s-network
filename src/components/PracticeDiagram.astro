@@ -1,0 +1,190 @@
+---
+import Card from './Card.astro';
+import SplitSlider from './SplitSlider.astro';
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+import { directNote } from '../data/direct';
+
+const line = 'M190 40V506';
+const filterLine = 'M56 72V506';
+// Two Services behind one Gateway: for the mirror and for the canary.
+const left = 'M112 40V236L60 288V500';
+const right = 'M112 40V252L122 262H226L236 272V500';
+const toApi = 'M92 40V506';
+const trips = {
+  straight: line,
+  filter: filterLine,
+  ask: 'M56 72V250',
+  answer: 'M56 250V72',
+  left,
+  right,
+  'answer-left': 'M60 500V288L112 236V40',
+  'answer-right': 'M236 500V424',
+  door: 'M92 40V292',
+  open: toApi,
+};
+const lock = 'M-6 -1V-5a6 6 0 0 1 12 0V-1';
+const two = [{ side: 'left', x: 60 }, { side: 'right', x: 236 }];
+---
+
+<StoryFigure
+  id="practice-diagram"
+  label="Gateway API in practice diagram"
+  description="Seven drawings with one Gateway. TLS: a tube with locks goes from the client to the Gateway, or all the way to the Pod. Filters: the Gateway changes headers or the path of a request. Redirect: the client gets a new address and sends a second request. Mirror: a copy of the request goes to a second Service. Canary: many small packets are shared between web v1 and web v2. ReferenceGrant: a door between two namespaces is closed, then open."
+  status="The lock covers the way from the client to the Gateway."
+  switches={[
+    { name: 'tls', legend: 'Who opens the lock?', options: [{ value: 'passthrough', label: 'Passthrough' }, { value: 'terminate', label: 'Terminate' }] },
+    { name: 'move', legend: 'Redirect or rewrite?', options: [{ value: 'redirect', label: 'Redirect' }, { value: 'rewrite', label: 'Rewrite' }] },
+  ]}
+  note={{ text: directNote, step: 1 }}
+  legends={{
+    tls: 'Tube with a lock = encrypted (TLS). Station = client, Service or Pod. Orange packet = a request.',
+    filter: 'Board = what is inside the request. Orange packet = a request. Other colour = an answer.',
+    mirror: 'Orange packet = the request. Other colour = the copy, or an answer.',
+    canary: 'Each small orange packet = one request.',
+    grant: 'Zone = namespace. Board = rules. ✗ = closed, ✓ = open.',
+  }}
+>
+  <svg class="drawing practice" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="tls" data-on>
+      <rect class="cluster-zone" x="8" y="152" width="364" height="428" rx="22" />
+      <text class="area" x="28" y="562">Cluster</text>
+      <path class="tube" d="M190 62V176" />
+      <path class="tube" data-when="passthrough" d="M190 176V484" />
+      <path class="track-edge" d={line} /><path class="track blue" d={line} />
+      <Station station={{ id: 'tls-client', icon: 'internet', x: 190, y: 40, label: [64, 0], name: 'Client' }} />
+      <rect class="card" x="70" y="176" width="240" height="96" rx="14" />
+      <text class="name big" x="190" y="201">Gateway</text>
+      <g data-when="terminate">
+        <text class="detail strong" x="190" y="226">opens the lock with a certificate</text>
+        <text class="detail" x="190" y="250">It can read:</text><text class="detail mono" x="190" y="265">GET /coffee</text>
+      </g>
+      <g data-when="passthrough">
+        <text class="detail strong" x="190" y="226">cannot open the lock</text>
+        <text class="detail" x="190" y="250">It sees only the server name:</text><text class="detail mono" x="190" y="265">shop.example.com</text>
+      </g>
+      <Station station={{ id: 'tls-service', icon: 'svc', x: 190, y: 384, label: [78, 0], name: 'Service web' }} />
+      <Station station={{ id: 'tls-pod', icon: 'pod', x: 190, y: 506, label: [66, 0], name: 'Pod web' }} />
+      <g data-when="passthrough"><text class="detail strong" x="190" y="546">The Pod opens the lock.</text></g>
+      {[{ y: 118 }, { y: 322, when: 'passthrough' }, { y: 444, when: 'passthrough' }].map(({ y, when }) => (
+        <g transform={`translate(218 ${y})`} data-when={when}>
+          <path class="shackle" d={lock} /><rect class="lock" x="-9" y="-2" width="18" height="14" rx="3" />
+          <text class="say" x="16" y="9">encrypted</text>
+        </g>
+      ))}
+      <g data-when="terminate" transform="translate(218 322)">
+        <path class="shackle" d="M-6 -1V-6a6 6 0 0 1 11 -3" /><rect class="lock open" x="-9" y="-2" width="18" height="14" rx="3" />
+        <text class="say" x="16" y="9">not encrypted here</text>
+      </g>
+    </g>
+
+    <g data-scene="filter">
+      <path class="track-edge" d={filterLine} /><path class="track blue" d={filterLine} />
+      <Station station={{ id: 'filter-client', icon: 'internet', x: 56, y: 72, label: [0, -32], name: 'Client' }} />
+      <rect class="card" x="12" y="226" width="88" height="48" rx="12" /><text class="name" x="56" y="255">Gateway</text>
+      <Station station={{ id: 'filter-service', icon: 'svc', x: 56, y: 384, label: [78, 0], name: 'Service web' }} />
+      <Station station={{ id: 'filter-pod', icon: 'pod', x: 56, y: 506, label: [0, 36], name: 'Pod web' }} />
+      <path class="reads" d="M76 72H122M100 250H122M76 480H122" />
+      <Card x={122} y={24} width={246} title="The client sends" part="sent" lines={[
+        { text: 'GET /coffee', slot: 's1', mark: 'path second' }, { text: '', slot: 's2', mark: 'set' }, { text: '', slot: 's3', mark: 'remove' },
+      ]} />
+      <Card x={122} y={196} width={246} title="The filter" part="rule" lines={[
+        { text: '', slot: 'r1', mark: 'set path moved' }, { text: '', slot: 'r2', mark: 'add' }, { text: '', slot: 'r3', mark: 'remove' },
+      ]} />
+      <Card x={122} y={430} width={246} title="The Pod receives" part="got" lines={[
+        { text: '', slot: 'g1', mark: 'path second' }, { text: '', slot: 'g2', mark: 'set' }, { text: '', slot: 'g3', mark: 'add' },
+      ]} />
+    </g>
+
+    {['mirror', 'canary'].map((scene) => (
+      <g data-scene={scene}>
+        <rect class="cluster-zone" x="8" y="118" width="364" height="462" rx="22" />
+        <text class="area" x="28" y="562">Cluster</text>
+        <g data-part="right"><path class="track-edge" d={right} /><path class={`track green${scene === 'mirror' ? ' copy' : ''}`} d={right} /></g>
+        <g data-part="left"><path class="track-edge" d={left} /><path class="track green" d={left} /></g>
+        <path class="track-edge" d="M112 40V230" /><path class="track blue" d="M112 40V230" />
+        <Station station={{ id: `${scene}-client`, icon: 'internet', x: 112, y: 40, label: [64, 0], name: 'Client' }} />
+        <rect class="card" x="86" y="146" width="250" height="72" rx="14" />
+        <text class="card-title big" x="134" y="176">Gateway</text>
+        <text class="card-line soft" x="134" y="200">{scene === 'mirror' ? 'sends the request and a copy' : 'shares the requests by weight'}</text>
+        {two.map(({ side, x }) => {
+          const app = scene === 'mirror' ? { left: 'web', right: 'web-test' }[side] : { left: 'web v1', right: 'web v2' }[side];
+          return (
+            <>
+              <circle class="behind" cx={x} cy="372" r="17" /><circle class="behind" cx={x} cy="488" r="17" />
+              <g data-part={side}>
+                <rect class="pill" x={x + 16} y="308" width="84" height="30" rx="8" />
+                {scene === 'mirror'
+                  ? <text class="name" x={x + 58} y="328">{side === 'left' ? 'request' : 'copy'}</text>
+                  : <text class="weight" x={x + 58} y="329" data-text={side}>{side === 'left' ? '90%' : '10%'}</text>}
+                <Station station={{ id: `${scene}-${side}-service`, icon: 'svc', x, y: 372, label: [scene === 'mirror' && side === 'right' ? 76 : 70, 0], name: `Service ${app}` }} />
+                <Station station={{ id: `${scene}-${side}-pod`, icon: 'pod', x, y: 488, label: [scene === 'mirror' && side === 'right' ? 66 : 60, 0], name: `Pod ${app}` }} />
+              </g>
+            </>
+          );
+        })}
+        {scene === 'mirror' && (
+          <g data-when="ignored">
+            <circle class="no" cx="236" cy="424" r="11" /><path class="mark" d="M231 419l10 10m0-10l-10 10" />
+            <text class="say" x="256" y="429">answer ignored</text>
+          </g>
+        )}
+      </g>
+    ))}
+
+    <g data-scene="grant">
+      <rect class="cluster-zone" x="8" y="84" width="364" height="206" rx="22" />
+      <text class="area" x="172" y="276">Namespace default</text>
+      <rect class="cluster-zone" x="8" y="324" width="364" height="256" rx="22" />
+      <text class="area" x="172" y="562">Namespace backend</text>
+      <path class="track-edge" d={toApi} /><path class="track green" d={toApi} />
+      <Station station={{ id: 'grant-client', icon: 'internet', x: 92, y: 40, label: [64, 0], name: 'Client' }} />
+      <rect class="card" x="28" y="112" width="128" height="60" rx="14" /><text class="name big" x="92" y="148">Gateway</text>
+      <path class="reads" d="M156 142H188" />
+      <Card x={188} y={104} width={172} title="HTTPRoute shop" lines={[{ text: '/api → api' }, { text: 'in: backend' }]} />
+      <g data-when="closed">
+        <rect class="door" x="52" y="296" width="80" height="22" rx="6" />
+        <circle class="no" cx="92" cy="307" r="10" /><path class="mark" d="M88 303l8 8m0-8l-8 8" />
+        <text class="say strong" x="146" y="312">closed: no permission</text>
+        <rect class="card gone" x="188" y="350" width="172" height="102" rx="12" />
+        <text class="name" x="274" y="398">No ReferenceGrant</text><text class="detail" x="274" y="418">nobody gave permission</text>
+      </g>
+      <g data-when="opened">
+        <rect class="door-open" x="46" y="284" width="14" height="46" rx="5" /><rect class="door-open" x="124" y="284" width="14" height="46" rx="5" />
+        <circle class="yes" cx="158" cy="307" r="10" /><path class="mark" d="M153 307l4 4 7-8" />
+        <text class="say strong" x="174" y="312">open</text>
+        <Card x={188} y={350} width={172} title="ReferenceGrant" lines={[{ text: 'from: HTTPRoute' }, { text: 'in: default' }, { text: 'to: Service api' }]} />
+      </g>
+      <Station station={{ id: 'grant-service', icon: 'svc', x: 92, y: 392, label: [0, 34], name: 'Service api' }} />
+      <Station station={{ id: 'grant-pod', icon: 'pod', x: 92, y: 506, label: [0, 36], name: 'Pod api' }} />
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+  <SplitSlider slot="control" />
+</StoryFigure>
+
+<script>
+  import { startPracticeMap } from './practice-map';
+
+  const root = document.querySelector<HTMLElement>('#practice-diagram');
+  if (root) startPracticeMap(root);
+</script>
+
+<style>
+  .practice { aspect-ratio: 380 / 592; }
+  .practice .big { font-size: 16px; }
+  .practice .say { font-size: 13.500px; }
+  .practice .strong { font-weight: 700; }
+  .practice .weight { font-size: 17px; font-weight: 700; text-anchor: middle; }
+  /* The tube around the road is the encrypted part. */
+  .tube { fill: none; stroke: var(--line-violet); stroke-width: 26; opacity: 0.45; }
+  .lock { fill: var(--line-violet); }
+  .lock.open { fill: var(--muted); }
+  .shackle { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+  .copy { stroke-dasharray: 10 8; }
+  .door { fill: var(--stop); }
+  .door-open { fill: var(--line-green); }
+  .practice :global(.packet.message path) { stroke: var(--ink); }
+</style>

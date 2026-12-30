@@ -1,0 +1,21 @@
+---
+/** A slider with four places. It works with the mouse, a finger, and the arrow keys. */
+import { splits, splitText } from './splits';
+
+const START = 1;
+---
+
+<div class="split" data-modes="split" hidden>
+  <label for="split">Traffic: web v1 / web v2</label>
+  <input id="split" type="range" min="0" max={splits.length - 1} step="1" value={START} aria-valuetext={splitText(splits[START]!)} />
+  <div class="places" aria-hidden="true">{splits.map(([v1, v2]) => <span>{v1}/{v2}</span>)}</div>
+</div>
+
+<style>
+  .split { flex: 1 1 100%; }
+  .split[hidden] { display: none; }
+  label { display: block; font-weight: 700; font-size: 0.95rem; }
+  input { display: block; width: 100%; height: 2.4rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 1rem; }
+  .places { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 600; }
+</style>

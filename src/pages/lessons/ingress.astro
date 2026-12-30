@@ -1,0 +1,226 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import IngressDiagram from '../../components/IngressDiagram.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import Tested from '../../components/Tested.astro';
+import { installGuide } from '../../data/entrance';
+import { commands } from '../../data/ingress-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const ingress = `${docs}/concepts/services-networking/ingress/`;
+const controllers = `${docs}/concepts/services-networking/ingress-controllers/`;
+const service = `${docs}/concepts/services-networking/service/`;
+const retired = 'https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/';
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Ingress: The Web Entrance"
+  description="See how one entrance sends web requests to the right Service, and why the rules need a controller."
+  steps={7}
+  pictureFirst
+>
+  <IngressDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">The problem: many apps, many addresses</h2>
+    <p>
+      In lesson 5, a <code>LoadBalancer</code> Service gave one app an external address. This is good for one app.
+    </p>
+    <p>
+      Now you have three web apps. <a href={`${service}#loadbalancer`}>Each LoadBalancer Service asks for its own load balancer</a>. So you have three addresses to manage, and often three load balancers to pay for.
+    </p>
+    <p>Web apps can share one entrance. This lesson shows how.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">One entrance</h2>
+    <p>
+      Put one <strong>Ingress controller</strong> behind one load balancer. The controller is a program. Here it runs in a Pod, inside the cluster.
+    </p>
+    <p>
+      All web requests arrive at this controller. <a href={`${ingress}#what-is-ingress`}>It sends each request to the right Service</a>.
+    </p>
+    <p>The same shop is the example in lessons 6, 7 and 8:</p>
+    <ul>
+      <li><code>shop.example.com/</code> goes to the Service <code>web</code>.</li>
+      <li><code>shop.example.com/api</code> goes to the Service <code>api</code>.</li>
+    </ul>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">The rules and the worker</h2>
+    <p>Two different things have a similar name:</p>
+    <ul>
+      <li><strong>Ingress</strong> is a Kubernetes object. It holds the rules, like a board on the wall.</li>
+      <li><strong>Ingress controller</strong> is the worker. It watches the rules and moves the requests.</li>
+    </ul>
+    <p>No packet goes through the Ingress object. It is only information.</p>
+    <p>
+      <a href={`${ingress}#prerequisites`}>You need a controller. An Ingress object alone has no effect</a>. A new cluster often has no controller, so <a href={controllers}>you choose one and install it</a>.
+    </p>
+    <LookAtPicture>choose “Without controller”. The rules are there, but the packet stops.</LookAtPicture>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Routing: by path, then by host name</h2>
+    <p>
+      <strong>By path:</strong> <a href={`${ingress}#simple-fanout`}>one host name can lead to several Services</a>. For <code>shop.example.com</code>, the path <code>/</code> goes to <code>web</code>, and <code>/api</code> goes to <code>api</code>.
+    </p>
+    <p>
+      The path <code>/api</code> also begins with <code>/</code>. So which rule wins? <a href={`${ingress}#multiple-matches`}>The longest path that matches</a>: <code>/api</code>.
+    </p>
+    <p>
+      <strong>By host name:</strong> <a href={`${ingress}#name-based-virtual-hosting`}>several host names can use the same address</a>. The request contains the name, so the controller can choose. Here, <code>api.example.com</code> also goes to <code>api</code>.
+    </p>
+    <LookAtPicture>the frame on the board shows the rule for each packet.</LookAtPicture>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Ingress and Service work together</h2>
+    <p>Ingress does not replace a Service. <a href={`${ingress}#ingress-rules`}>Each rule leads to a Service</a>, and the Service leads to the Pods.</p>
+    <div class="table" tabindex="0" role="region" aria-label="Ingress and Service compared">
+      <table>
+        <thead><tr><td></td><th scope="col">Service</th><th scope="col">Ingress</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">Traffic</th>
+            <td><a href={`${docs}/reference/networking/service-protocols/`}>TCP, UDP or SCTP</a></td>
+            <td><a href={`${ingress}#what-is-ingress`}>Only HTTP and HTTPS</a></td>
+          </tr>
+          <tr><th scope="row">Routing</th><td>By IP and port, to one group of Pods</td><td>By host name and path, to many Services</td></tr>
+          <tr><th scope="row">You need</th><td>Nothing more. For an external address: a provider</td><td>An Ingress controller, and Services</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The controller needs a way in too. Usually, this is one Service of type <code>LoadBalancer</code> or <code>NodePort</code>.</p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">Good to know: what is retired?</h2>
+    <p>You may read “Ingress is retired”. This is not correct. Look at the names:</p>
+    <dl>
+      <div>
+        <dt>Ingress API <span class="state">not retired</span></dt>
+        <dd>
+          The rules in Kubernetes. They still work, and <a href={ingress}>there is no plan to remove them</a>. But the API is frozen: it gets no new features.
+        </dd>
+      </div>
+      <div>
+        <dt>ingress-nginx <span class="state">retired in March 2026</span></dt>
+        <dd>
+          One controller, made by the Kubernetes community. It was very popular. <a href={retired}>It gets no more updates, also no security fixes</a>. Old installations still run, but you should move to another controller.
+        </dd>
+      </div>
+      <div>
+        <dt>NGINX Ingress Controller <span class="state">not retired</span></dt>
+        <dd>
+          <a href="https://docs.nginx.com/nginx-ingress-controller/">Another controller, from the company F5</a>. The name is similar, but it is a different product.
+        </dd>
+      </div>
+    </dl>
+    <p>
+      <a href={ingress}>Kubernetes recommends Gateway API instead of Ingress</a>. You will learn it in lesson 7. Ingress is still useful to know, because many clusters use it.
+    </p>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>
+      We use the controller Traefik, because it is still maintained. It is an example, not a recommendation: other controllers work too, and <a href={controllers}>Kubernetes has a list of them</a>.
+    </p>
+    <p>This Traefik setup is for practice only. For real use, follow <a href={installGuide}>the official install guide</a>.</p>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${kind}/quick-start/`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        Create a practice cluster.
+        <Command code={commands.create} />
+        <p class="after">
+          kind has no load balancer, so a LoadBalancer Service stays <code>&lt;pending&gt;</code>. We use a NodePort instead. <a href={`${kind}/configuration/#extra-port-mappings`}>The port mapping connects port <code>8080</code> of your computer to port <code>30080</code> of the node</a>. This works on Linux and macOS.
+        </p>
+        <p class="after"><strong>Is port 8080 already in use?</strong> Choose another <code>hostPort</code>, for example <code>8090</code>, and use it in all <code>curl</code> commands too.</p>
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Create two apps, each with a Service. Each app answers with its name.
+        <Command code={commands.apps} />
+      </li>
+      <li>
+        Create the rules: the Ingress object.
+        <Command code={commands.rules} />
+      </li>
+      <li>
+        <strong>Without a controller:</strong> send a request.
+        <Command code={commands.without} />
+        The Ingress exists, but its <code>ADDRESS</code> is empty, and <code>curl</code> fails with an error like <code>Recv failure</code>. Nobody does the work. The option <code>--resolve</code> tells <code>curl</code> the address of the name, so you do not change your computer.
+      </li>
+      <li>
+        Now install the controller: Traefik, <a href="https://doc.traefik.io/traefik/v3.8/reference/install-configuration/providers/kubernetes/kubernetes-ingress/">with the right to read the rules</a>, and its NodePort Service.
+        <Command code={commands.controller} />
+      </li>
+      <li>
+        <strong>With a controller:</strong> send the same request again.
+        <Command code={commands.web} />
+        The first line is <code>Name: web</code>. You did not change the rules. If the request fails, wait a few seconds and try again.
+      </li>
+      <li>
+        Now the path <code>/api</code>:
+        <Command code={commands.api} />
+        This answer looks different: this app answers <code>/api</code> in JSON. The <code>hostname</code> starts with <code>api-</code>, so the Pod of <code>api</code> answered.
+      </li>
+      <li>
+        Another host name:
+        <Command code={commands.host} />
+        You see <code>Name: api</code>. And a host name without a rule:
+        <Command code={commands.unknown} />
+        The controller answers <code>404 page not found</code>.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>One entrance can serve many web apps.</li>
+      <li>The Ingress object holds the rules. The controller does the work.</li>
+      <li>The controller chooses a Service by host name and path. The Service leads to the Pods.</li>
+    </ol>
+    <NextLesson after={6} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  .table { max-width: 38rem; margin-bottom: 1rem; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.4; }
+  th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0.25rem 0 0; }
+  .state { margin-left: 0.4rem; padding: 0.1rem 0.6rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; }
+  .after { margin: 0.75rem 0 0; }
+</style>
