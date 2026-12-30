@@ -1,0 +1,213 @@
+---
+import Card from './Card.astro';
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+import { directNote } from '../data/direct';
+
+const road = {
+  arrive: 'M112 40V170',
+  web: 'M112 170V300L72 340V500',
+  api: 'M112 170V322L122 332H226L236 342V500',
+};
+const joined = (d: string) => road.arrive + d.replace(/^M112 170/, '');
+// Control plane and data plane. The packet uses only the data plane.
+const planes = {
+  packet: 'M70 300H200V500',
+  reads: 'M200 108V166',
+  sets: 'M200 226V286',
+};
+const trips = { arrive: road.arrive, web: joined(road.web), api: joined(road.api), ...planes, reads: 'M200 92V184', sets: 'M200 210V302' };
+
+const roles = [
+  { id: 'provider', y: 60, who: ['Infrastructure', 'provider'], object: 'GatewayClass', does: ['which controller', 'does the work'] },
+  { id: 'operator', y: 232, who: ['Cluster', 'operator'], object: 'Gateway', does: ['the entrance:', 'ports, protocols'] },
+  { id: 'developer', y: 404, who: ['App', 'developer'], object: 'HTTPRoute', does: ['the rules that', 'lead to Services'] },
+];
+const apps = [{ app: 'web', x: 72 }, { app: 'api', x: 236 }];
+---
+
+<StoryFigure
+  id="gateway-diagram"
+  label="Gateway API diagram"
+  description="First, one Ingress object holds everything. Then it changes into three parts. The GatewayClass names the controller. The Gateway is the entrance, with port 80 and HTTP. The HTTPRoute holds the rules: the path / goes to the Service web, and /api goes to the Service api. Packets go from the client through the entrance to a Service and a Pod. The GatewayClass and the HTTPRoute are boards beside the road. Later drawings show who manages each part, the control plane and the data plane, and the same rules in Ingress and in Gateway API."
+  status="With Ingress, one object holds everything."
+  switches={[]}
+  note={{ text: directNote, step: 4 }}
+  legends={{
+    one: 'Board = an object with rules or settings.',
+    parts: 'Board = settings or rules, not a road. Station = client, Service or Pod. Orange packet = a request.',
+    roles: 'Person = a role. In a small team, one person can have all three roles.',
+    planes: 'Dotted line = settings. Green line and orange packet = the request.',
+    compare: 'The frames show the same setting on both sides.',
+  }}
+>
+  <svg class="drawing gateway" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="one" data-on>
+      <text class="area" x="50" y="70">One object for everything</text>
+      <Card part="everything" x={50} y={96} width={280} title="Ingress" lines={[
+        { text: 'ingressClassName: traefik', mark: 'class' },
+        { text: 'host: shop.example.com', mark: 'rules' },
+        { text: '/ → web', mark: 'rules' },
+        { text: '/api → api', mark: 'rules' },
+        { text: 'annotations: …', mark: 'extra' },
+      ]} />
+      <g data-part="everything">
+        <text class="say" x="50" y="292">Simple rules are easy.</text>
+      </g>
+      <g data-part="hard">
+        <text class="say strong" x="50" y="336">Hard, or different for each controller:</text>
+        {['rules for headers', 'traffic splitting', 'other protocols than HTTP', 'several teams, one entrance'].map((text, i) => (
+          <g transform={`translate(62 ${370 + i * 34})`}>
+            <circle class="no" r="9" /><path class="mark" d="M-4 -4l8 8m0-8l-8 8" />
+            <text class="say" x="20" y="5">{text}</text>
+          </g>
+        ))}
+      </g>
+    </g>
+
+    <g data-scene="parts">
+      <rect class="cluster-zone" x="8" y="84" width="364" height="496" rx="22" />
+      <text class="area" x="28" y="562">Cluster</text>
+      <g data-part="way"><path class="track-edge" d={road.arrive} /><path class="track blue" d={road.arrive} /></g>
+      <g data-part="api"><path class="track-edge" d={road.api} /><path class="track green" d={road.api} /></g>
+      <g data-part="web"><path class="track-edge" d={road.web} /><path class="track green" d={road.web} /></g>
+      <path class="reads" d="M196 140H222M196 190H210V262H222" />
+
+      <circle class="behind" cx="112" cy="36" r="17" />
+      <g data-part="way"><Station station={{ id: 'client', icon: 'internet', x: 112, y: 36, label: [-58, 0], name: 'Client' }} /></g>
+      <g data-part="ask">
+        <rect class="pill" x="152" y="22" width="216" height="28" rx="8" />
+        <text class="mono ask" x="260" y="40.5" data-text="ask">shop.example.com/</text>
+      </g>
+
+      <rect class="behind" x="24" y="116" width="172" height="104" rx="14" />
+      <g data-part="gateway">
+        <rect class="card door" x="24" y="116" width="172" height="104" rx="14" />
+        <text class="fact" x="38" y="142">Gateway</text>
+        <text class="card-line soft" x="38" y="160">the entrance</text>
+        <text class="card-line mono" x="38" y="184">port: 80</text>
+        <text class="card-line mono" x="38" y="204">protocol: HTTP</text>
+      </g>
+      <Card part="class" x={222} y={100} width={146} title="GatewayClass" lines={[{ text: 'which controller', mono: false }, { text: 'traefik' }]} />
+      <Card part="route" x={222} y={206} width={146} title="HTTPRoute" lines={[
+        { text: 'shop.example.com', mark: 'rule-web rule-api' },
+        { text: '/ → web', mark: 'rule-web' },
+        { text: '/api → api', mark: 'rule-api' },
+      ]} />
+
+      {apps.map(({ app, x }) => (
+        <>
+          <circle class="behind" cx={x} cy="388" r="17" /><circle class="behind" cx={x} cy="500" r="17" />
+          <g data-part={app}>
+            <Station station={{ id: `${app}-service`, icon: 'svc', x, y: 388, label: [70, 0], name: `Service ${app}` }} />
+            <Station station={{ id: app, icon: 'pod', x, y: 500, label: [58, 0], name: `Pod ${app}` }} />
+          </g>
+        </>
+      ))}
+    </g>
+
+    <g data-scene="roles">
+      {roles.map(({ id, y, who, object, does }) => (
+        <g data-part={id}>
+          <rect class="card" x="12" y={y - 30} width="356" height="132" rx="16" />
+          <circle class="head" cx="52" cy={y + 18} r="11" /><path class="head" d={`M32 ${y + 56}a20 20 0 0 1 40 0z`} />
+          <text class="fact" x="80" y={y + 30}>{who[0]}</text><text class="fact" x="80" y={y + 51}>{who[1]}</text>
+          <path class="arrow" d={`M208 ${y + 36}h16m-7-7l7 7l-7 7`} />
+          <text class="fact small" x="236" y={y + 20}>{object}</text>
+          {does.map((text, i) => <text class="line soft" x="236" y={y + 43 + i * 19}>{text}</text>)}
+        </g>
+      ))}
+    </g>
+
+    <g data-scene="planes">
+      <g data-part="objects">
+        <rect class="card" x="60" y="36" width="280" height="72" rx="14" />
+        <text class="name big" x="200" y="64">Kubernetes objects</text>
+        <text class="detail" x="200" y="88">GatewayClass, Gateway, HTTPRoute</text>
+      </g>
+      <g data-part="control"><path class="reads" d={planes.reads} /></g>
+      <g data-part="control">
+        <rect class="card" x="60" y="166" width="280" height="60" rx="14" />
+        <text class="name big" x="200" y="192">Control plane</text>
+        <text class="detail" x="200" y="213">reads the objects, sets the rules</text>
+      </g>
+      <g data-part="sets"><path class="reads" d={planes.sets} /></g>
+      <g data-part="data">
+        <path class="track-edge" d="M50 336H200V500" /><path class="track green" d="M50 336H200V500" />
+        <Station station={{ id: 'planes-client', icon: 'internet', x: 34, y: 336, label: [6, 32], name: 'Client' }} />
+        <rect class="card" x="86" y="286" width="254" height="72" rx="14" />
+        <text class="name big" x="213" y="312">Data plane</text>
+        <path class="track green rail" d="M86 336H200V358" />
+        <text class="detail" x="213" y="328">carries the packets</text>
+        <Station station={{ id: 'planes-service', icon: 'svc', x: 200, y: 420, label: [72, 0], name: 'Service web' }} />
+        <Station station={{ id: 'planes-pod', icon: 'pod', x: 200, y: 500, label: [60, 0], name: 'Pod web' }} />
+      </g>
+      <text class="say middle" x="190" y="562">In Traefik, one program does both jobs.</text>
+    </g>
+
+    <g data-scene="compare">
+      <text class="area" x="14" y="44">Ingress</text>
+      <text class="area" x="196" y="44">Gateway API</text>
+      <Card x={10} y={60} width={174} title="Ingress" part="left" lines={[
+        { text: 'class: traefik', mark: 'class' },
+        { text: 'shop.example.com', mark: 'host' },
+        { text: '/ → web', mark: 'web' },
+        { text: '/api → api', mark: 'api' },
+      ]} />
+      <Card x={196} y={60} width={174} title="Gateway" part="left" lines={[{ text: 'class: traefik', mark: 'class' }, { text: 'port: 80, HTTP', mark: 'port' }]} />
+      <Card x={196} y={156} width={174} title="HTTPRoute" part="left" lines={[
+        { text: 'shop.example.com', mark: 'host' },
+        { text: '/ → web', mark: 'web' },
+        { text: '/api → api', mark: 'api' },
+      ]} />
+      <text class="say strong" x="14" y="294">What is different?</text>
+      <path class="rule" d="M14 308H366" />
+      <text class="line soft" x="14" y="330">Objects you write</text>
+      <text class="line" x="14" y="352">one</text>
+      <text class="line" x="196" y="352">two</text>
+      <text class="line" x="196" y="370">(Gateway and HTTPRoute)</text>
+      <text class="line" x="14" y="396">Both also use a class:</text>
+      <text class="line" x="14" y="414">IngressClass or GatewayClass.</text>
+      {[
+        ['Port', 'the controller decides', 'you write it'],
+        ['More features', 'annotations', 'fields in the API'],
+      ].map(([what, left, right], i) => (
+        <g transform={`translate(0 ${430 + i * 66})`}>
+          <path class="rule" d="M14 0H366" />
+          <text class="line soft" x="14" y="22">{what}</text>
+          <text class="line" x="14" y="44">{left}</text>
+          <text class="line" x="196" y="44">{right}</text>
+        </g>
+      ))}
+    </g>
+
+    <defs>
+      {Object.entries({ ...trips, packet: 'M34 336H200V516' }).map(([id, d]) => <path data-trip={id} d={d} />)}
+    </defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startGatewayMap } from './gateway-map';
+
+  const root = document.querySelector<HTMLElement>('#gateway-diagram');
+  if (root) startGatewayMap(root);
+</script>
+
+<style>
+  .gateway { aspect-ratio: 380 / 592; }
+  .gateway .ask, .gateway .middle { text-anchor: middle; }
+  .gateway .fact { font-size: 17px; font-weight: 700; }
+  .gateway .small { font-size: 16px; }
+  .gateway .line { font-size: 13.500px; }
+  .gateway .say { font-size: 14px; }
+  .gateway .strong { font-weight: 700; }
+  .gateway .big { font-size: 16px; }
+  .gateway .door { stroke: var(--line-blue); }
+  .gateway .rail { stroke-linecap: butt; }
+  .head { fill: var(--line-violet); }
+  .arrow { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .rule { stroke: var(--line); stroke-width: 1; }
+  .gateway :global(.packet.message path) { stroke: var(--ink); }
+</style>

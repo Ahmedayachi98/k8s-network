@@ -62,7 +62,7 @@ export const lessons: Lesson[] = [
     summary: 'One entrance sends web requests to the right Service.',
   },
   {
-    number: 7, part: 3, status: 'coming soon', slug: 'gateway-api', district: 'gateway',
+    number: 7, part: 3, status: 'open', slug: 'gateway-api', district: 'gateway',
     title: 'Gateway API: The New Entrance',
     summary: 'A newer way to bring traffic in, with Gateways and routes.',
   },
