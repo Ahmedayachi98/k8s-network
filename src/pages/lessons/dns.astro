@@ -1,0 +1,177 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import DnsDiagram from '../../components/DnsDiagram.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import { commands } from '../../data/dns-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const dns = `${docs}/concepts/services-networking/dns-pod-service/`;
+const service = `${docs}/concepts/services-networking/service/`;
+const debug = `${docs}/tasks/administer-cluster/dns-debugging-resolution/`;
+const custom = `${docs}/tasks/administer-cluster/dns-custom-nameservers/`;
+const kubectl = `${docs}/reference/kubectl/generated`;
+const kind = 'https://kind.sigs.k8s.io/docs/user/quick-start/';
+---
+
+<Lesson
+  title="DNS: From Name to Address"
+  description="See how a Pod asks the cluster DNS for a name, gets an address, and then sends its request."
+  steps={7}
+  pictureFirst
+>
+  <DnsDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">A name is easier than an IP</h2>
+    <p>
+      The Pod <code>web</code> needs the database. A Service named <code>db</code> stands in front of it, with the IP <code>10.96.0.31</code>.
+    </p>
+    <p>
+      But who can remember <code>10.96.0.31</code>? And in another cluster, the same app gets a different IP. The name <code>db</code> can stay the same.
+    </p>
+    <p>
+      DNS turns a name into an address. <a href={dns}>Kubernetes creates DNS names for Services, so Pods can use names instead of IPs</a>.
+    </p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">First, a question to DNS</h2>
+    <p><strong>Trip 1:</strong> <code>web</code> asks “Where is db?”.</p>
+    <p>
+      <strong>Trip 2:</strong> DNS answers <code>10.96.0.31</code>. <a href={`${dns}#a-aaaa-records`}>This is the IP of the Service</a>, not the IP of a Pod.
+    </p>
+    <p>
+      Who answers? Usually CoreDNS, a DNS server that runs in Pods. DNS is itself a Service: <a href={`${custom}#introduction`}>the CoreDNS Pods are behind a Service with a stable IP</a>.
+      Here it is <code>10.96.0.10</code>.
+    </p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Then, the real request</h2>
+    <p><strong>Trip 3:</strong> now <code>web</code> knows the address. It sends its request to the Service <code>db</code>, and the request goes to a ready Pod.</p>
+    <p>This request does not go through DNS. DNS only gave the address, like a station map. The train does not go through the map.</p>
+    <LookAtPicture>DNS is dim now. The orange packet takes another road.</LookAtPicture>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">How to read a full name</h2>
+    <p>The short name <code>db</code> has a full name: <code>db.shop.svc.cluster.local</code>. <a href={`${dns}#a-aaaa-records`}>Every normal Service has a name like this</a>:</p>
+    <ul>
+      <li><strong><code>db</code></strong> is the Service.</li>
+      <li><strong><code>shop</code></strong> is its namespace. <a href={`${docs}/concepts/overview/working-with-objects/namespaces/`}>A namespace is a group of names inside the cluster</a>.</li>
+      <li><strong><code>svc</code></strong> means that this is a Service.</li>
+      <li><strong><code>cluster.local</code></strong> is the cluster domain. It is the usual one, but <a href={`${custom}#introduction`}>an administrator can choose another</a>.</li>
+    </ul>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Short name or longer name?</h2>
+    <p>
+      <strong>Same namespace:</strong> <code>web</code> and <code>db</code> are both in <code>shop</code>. The short name <code>db</code> is enough.
+    </p>
+    <p>
+      <strong>Other namespace:</strong> <code>web</code> is in <code>blog</code>. <a href={`${dns}#namespaces-of-services`}>A name without a namespace is searched only in the Pod's own namespace</a>, so <code>db</code> fails. <code>db.shop</code> works.
+    </p>
+    <LookAtPicture>choose “Other namespace”. See “db” fail, then “db.shop” work.</LookAtPicture>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">How the Pod completes a name</h2>
+    <p>
+      Each Pod has a small file, <code>/etc/resolv.conf</code>. <a href={`${dns}#namespaces-of-services`}>The kubelet writes it for each Pod</a>. It says two things:
+    </p>
+    <ul>
+      <li><code>nameserver</code>: the IP of the DNS Service.</li>
+      <li><code>search</code>: a list of endings.</li>
+    </ul>
+    <p>The Pod tries to complete a short name with these endings, one after another. It stops when a name exists.</p>
+    <p>The first ending has the Pod's own namespace. This is why <code>db</code> works only from <code>shop</code>.</p>
+    <p class="note">
+      <strong>No Service IP?</strong> A <a href={`${service}#headless-services`}>headless Service</a> has no cluster IP. For its name, <a href={`${dns}#a-aaaa-records`}>DNS returns the IPs of its Pods</a>.
+    </p>
+    <LookAtPicture>switch the namespace. The first ending changes.</LookAtPicture>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={kind}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+    <ol>
+      <li>
+        <a href={`${kind}#creating-a-cluster`}>Create a practice cluster</a>.
+        <Command code={commands.create} />
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Find DNS. <a href={`${custom}#introduction`}>The Service is named <code>kube-dns</code>, but CoreDNS runs behind it</a>.
+        <Command code={commands.dns} />
+        <code>CLUSTER-IP</code> is the address of DNS.
+      </li>
+      <li>
+        Create two namespaces. In <code>shop</code>, put <code>db</code> and <code>web</code>. In <code>blog</code>, put another <code>web</code>.
+        <Command code={commands.namespaces} />
+        <a href={`${kubectl}/kubectl_run/`}><code>--expose</code> also creates a Service for the Pod</a>.
+        <Command code={commands.pods} />
+      </li>
+      <li>
+        Read the file in <code>web</code>.
+        <Command code={commands.resolv} />
+        <code>nameserver</code> is the IP of DNS. The first ending is <code>shop.svc.cluster.local</code>. You may see one more ending at the end, from your own network.
+      </li>
+      <li>
+        Look up the short name and the full name.
+        <Command code={commands.lookup} />
+        <code>+search</code> uses the endings from the file. Both names give the same IP: the <code>CLUSTER-IP</code> of the Service <code>db</code>.
+      </li>
+      <li>
+        Now send the real request, with the name.
+        <Command code={commands.request} />
+        The answer is <code>db</code>, the name of the Pod.
+      </li>
+      <li>
+        Send the same request from the other namespace.
+        <Command code={commands.short} />
+        It fails: <code>Could not resolve host: db</code>. No name <code>db</code> exists for a Pod in <code>blog</code>.
+      </li>
+      <li>
+        Add the namespace.
+        <Command code={commands.longer} />
+        It works again.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <p>Does DNS not work in your cluster? <a href={debug}>The official guide helps you find the problem</a>.</p>
+
+    <h3>Summary</h3>
+    <ol>
+      <li>The Pod asks DNS for a name, and DNS gives the IP of the Service.</li>
+      <li>Then the Pod sends its request to this IP. It does not go through DNS.</li>
+      <li>In the same namespace, <code>db</code> is enough. From another one, use <code>db.shop</code>.</li>
+    </ol>
+    <NextLesson after={4} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+</style>

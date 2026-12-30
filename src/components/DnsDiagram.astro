@@ -1,0 +1,169 @@
+---
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+import { ips } from './city/layouts';
+
+// Three drawings in one place: the map, one full name, and the search list.
+const question = 'M108 330V104H290';
+const answer = 'M290 118H132V330';
+const request = 'M120 330H246V452';
+
+const name = [
+  { id: 'service', text: 'db', x: 0, meaning: 'Service', detail: 'the name of the Service' },
+  { id: 'namespace', text: 'shop', x: 0, meaning: 'Namespace', detail: 'the group it lives in' },
+  { id: 'svc', text: 'svc', x: 0, meaning: 'Type of name', detail: 'svc = the name of a Service' },
+  { id: 'domain', text: 'cluster.local', x: 0, meaning: 'Cluster domain', detail: 'the usual ending in a cluster' },
+];
+// The name is one line of text with 25 letters of the same width.
+const LETTER = 13.9;
+let letters = 0;
+for (const part of name) {
+  part.x = 16 + letters * LETTER;
+  letters += part.text.length + 1;
+}
+const rows = [0, 1, 2].map((i) => 296 + i * 64);
+---
+
+<StoryFigure
+  id="dns-diagram"
+  label="DNS diagram"
+  description={`Pod web asks the DNS Service, ${ips.dns}, where db is. A CoreDNS Pod behind the DNS Service gives the answer: ${ips.dbService}, the IP of the Service db. Then web sends its real request to the Service db, which leads to the Pod db. This request does not go through DNS. Later drawings show the parts of the name db.shop.svc.cluster.local, and how a Pod completes a short name.`}
+  status="Pod web needs the Service db. It knows only the name."
+  legend="Where is the Pod that asks?"
+  options={[{ value: 'same', label: 'Same namespace' }, { value: 'other', label: 'Other namespace' }]}
+  legends={{
+    map: 'Zone = namespace. Purple dots = the question to DNS and its answer. Orange packet = the real request. The IPs are examples.',
+    name: 'Station = one part of the name.',
+    search: '✓ = this name exists. ✗ = it does not exist. The IPs are examples.',
+  }}
+>
+  <svg class="drawing dns" data-asks viewBox="0 0 380 540" data-map aria-hidden="true">
+    <g data-scene="map" data-on>
+      <g data-part="dns">
+        <rect class="space" x="12" y="12" width="356" height="142" rx="18" />
+        <text class="area" x="28" y="36">Namespace kube-system</text>
+      </g>
+      <g data-when="same" data-on>
+        <rect class="space" x="12" y="262" width="356" height="264" rx="18" />
+        <text class="area" x="28" y="508">Namespace shop</text>
+      </g>
+      <g data-when="other">
+        <rect class="space" x="12" y="262" width="166" height="264" rx="18" />
+        <text class="area" x="28" y="508">Namespace blog</text>
+        <rect class="space" x="190" y="262" width="178" height="264" rx="18" />
+        <text class="area" x="206" y="508">Namespace shop</text>
+      </g>
+
+      <g data-part="question"><path class="ask-line" d={question} /><path class="ask-tip" d="M108 128l-7 12h14z" /></g>
+      <g data-part="answer"><path class="ask-line" d={answer} /><path class="ask-tip" d="M132 310l-7 -12h14z" /></g>
+      <g data-part="request">
+        <path class="track-edge" d={request} />
+        <path class="track green" d={request} />
+      </g>
+
+      {/* Under dim stations, so the tracks do not show through them. */}
+      {[[120, 111], [296, 111], [120, 330], [246, 330], [246, 452]].map(([cx, cy]) => <circle class="behind" cx={cx} cy={cy} r="17" />)}
+      <g data-part="dns">
+        <Station station={{ id: 'dns', icon: 'dns', x: 120, y: 111, label: [0, -40], name: 'DNS Service', detail: ips.dns }} />
+        <Station station={{ id: 'coredns', icon: 'pod', x: 296, y: 111, label: [0, -40], name: 'Pod CoreDNS', detail: 'gives answers' }} />
+      </g>
+      <g data-part="web"><Station station={{ id: 'web', icon: 'pod', x: 120, y: 330, label: [-24, 42], name: 'Pod web', detail: ips.web[0] }} /></g>
+      <g data-part="service"><Station station={{ id: 'service', icon: 'svc', x: 246, y: 330, label: [68, 0], name: 'Service db', detail: ips.dbService }} /></g>
+      <g data-part="db"><Station station={{ id: 'db', icon: 'pod', x: 246, y: 452, label: [68, 0], name: 'Pod db', detail: ips.db }} /></g>
+
+      <g data-part="question ask">
+        <circle class="trip-badge ask-badge" cx="108" cy="210" r="12" /><text class="trip-number" x="108" y="214.5">1</text>
+        <text class="say to-left" x="88" y="205">“Where is</text>
+        <text class="say to-left" x="88" y="223"><tspan data-text="ask">db</tspan>?”</text>
+      </g>
+      <g data-part="answer">
+        <circle class="trip-badge ask-badge" cx="132" cy="240" r="12" /><text class="trip-number" x="132" y="244.5">2</text>
+        <text class="say code" x="152" y="244.5" data-text="reply">{ips.dbService}</text>
+        <g data-when="failed"><circle class="no" cx="244" cy="240" r="10" /><path class="mark" d="M240 236l8 8m0-8l-8 8" /></g>
+      </g>
+      <g data-part="request">
+        <circle class="trip-badge" cx="184" cy="304" r="12" /><text class="trip-number" x="184" y="308.5">3</text>
+      </g>
+    </g>
+
+    <g data-scene="name">
+      <text class="area" x="16" y="44">One full name</text>
+      {name.map(({ id, text, x }, i) => (
+        <g>
+          {i > 0 && <text class="full" x={x - LETTER} y="104">.</text>}
+          <g data-part={id}>
+            <text class="full" x={x} y="104" textLength={text.length * LETTER}>{text}</text>
+            <rect class:list={['under', id]} x={x} y="116" width={text.length * LETTER - 2} height="5" rx="2.5" />
+          </g>
+        </g>
+      ))}
+      <path class="line" d="M44 196V484" />
+      {name.map(({ id, text, meaning, detail }, i) => (
+        <>
+        <circle class="halo" cx="44" cy={196 + i * 96} r="17" />
+        <g data-part={id} transform={`translate(44 ${196 + i * 96})`}>
+          <circle class:list={['stop', id]} r="11" />
+          <text class="part-name" x="34" y="-6">{text}</text>
+          <text class="strong" x="34" y="18">{meaning}</text>
+          <text class="soft" x="34" y="37">{detail}</text>
+        </g>
+        </>
+      ))}
+    </g>
+
+    <g data-scene="search">
+      <rect class="space" x="12" y="16" width="356" height="196" rx="18" />
+      <text class="strong" x="28" y="44">Inside Pod web:</text>
+      <text class="mono" x="28" y="66">/etc/resolv.conf</text>
+      <text class="mono soft" x="28" y="98">nameserver {ips.dns}</text>
+      <text class="mono soft" x="28" y="122">search</text>
+      {['first', 'second', 'third'].map((id, i) => <text class="mono" x="88" y={122 + i * 22} data-text={id}>{['shop.svc.cluster.local', 'svc.cluster.local', 'cluster.local'][i]}</text>)}
+      <text class="mono soft" x="28" y="192">options ndots:5</text>
+      <text class="strong" x="16" y="250">The Pod asks for “db” and tries each ending:</text>
+      {rows.map((y, i) => (
+        <g data-part={`try${i}`}>
+          <rect class="row" x="12" y={y - 24} width="356" height="52" rx="12" />
+          <text class="mono try" x="26" y={y + 7}><tspan class="typed">db</tspan>.<tspan data-text={['first', 'second', 'third'][i]}>{['shop.svc.cluster.local', 'svc.cluster.local', 'cluster.local'][i]}</tspan></text>
+          <g data-when={`yes${i}`}><circle class="yes" cx="342" cy={y + 2} r="12" /><path class="mark" d={`M336 ${y + 2}l4.500 5 8-10`} /></g>
+          <g data-when={`no${i}`}><circle class="no" cx="342" cy={y + 2} r="12" /><path class="mark" d={`M337 ${y - 3}l10 10m0-10l-10 10`} /></g>
+        </g>
+      ))}
+      <g data-when="found"><text class="strong" x="16" y="494">Found: {ips.dbService}</text></g>
+      <g data-when="lost"><text class="strong" x="16" y="494">No answer. Try “db.shop” from here.</text></g>
+    </g>
+
+    <defs>{Object.entries({ question, answer, request }).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startDnsMap } from './dns-map';
+
+  const root = document.querySelector<HTMLElement>('#dns-diagram');
+  if (root) startDnsMap(root);
+</script>
+
+<style>
+  .dns { aspect-ratio: 380 / 540; }
+  .row { fill: var(--pill); stroke: var(--node-edge); stroke-width: 1.5; }
+  [data-lit] > .row { stroke: var(--ink); stroke-width: 2.5; }
+
+  .dns .say { font-size: 14px; font-weight: 600; }
+  .dns .strong { font-size: 15px; font-weight: 600; }
+  .dns .soft { fill: var(--muted); }
+  .dns .try { font-size: 15px; }
+  .typed { font-weight: 800; }
+
+  .dns .full { font-family: var(--mono); font-size: 23px; font-stretch: 75%; font-weight: 700; }
+  .dns .part-name { font-family: var(--mono); font-size: 20px; font-stretch: 75%; font-weight: 700; }
+  .line { stroke: var(--muted); stroke-width: 4; }
+  .halo { fill: var(--bg); }
+  .stop { fill: var(--surface); stroke-width: 5; }
+  .service { --part: var(--line-blue); }
+  .namespace { --part: var(--line-green); }
+  .svc { --part: var(--line-pink); }
+  .domain { --part: var(--line-violet); }
+  .stop { stroke: var(--part); }
+  .under { fill: var(--part); }
+</style>
