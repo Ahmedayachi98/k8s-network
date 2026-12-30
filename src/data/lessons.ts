@@ -52,7 +52,7 @@ export const lessons: Lesson[] = [
     summary: 'Pods ask for a name, and DNS gives them an address.',
   },
   {
-    number: 5, part: 2, status: 'coming soon', slug: 'service-types', district: 'types',
+    number: 5, part: 2, status: 'open', slug: 'service-types', district: 'types',
     title: 'Service Types: Who Can Reach Your App?',
     summary: 'The type decides if clients can connect from inside or outside.',
   },

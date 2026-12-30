@@ -1,0 +1,22 @@
+---
+/** Says if a client gets through, with an icon and a word, so the answer never depends on colour alone. */
+interface Props {
+  x: number;
+  y: number;
+  reaches: boolean;
+}
+const { x, y, reaches } = Astro.props;
+---
+
+<g transform={`translate(${x} ${y})`} data-verdict={reaches ? 'reaches' : 'blocked'}>
+  <rect class:list={['verdict', { blocked: !reaches }]} x="-48" y="-14" width="96" height="28" rx="14" />
+  <circle class={reaches ? 'yes' : 'no'} cx="-33" r="10" />
+  <path class="mark" d={reaches ? 'M-38 0l4 4 7-8' : 'M-37 -4l8 8m0-8l-8 8'} />
+  <text class="word" x="-18" y="4.5">{reaches ? 'reaches' : 'blocked'}</text>
+</g>
+
+<style>
+  .verdict { fill: var(--pill); stroke: var(--line-green); stroke-width: 2; }
+  .blocked { stroke: var(--stop); stroke-dasharray: 5 4; }
+  .word { font-weight: 700; }
+</style>
