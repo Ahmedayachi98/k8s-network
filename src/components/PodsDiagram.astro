@@ -1,5 +1,6 @@
 ---
 import CityBackground from './map/CityBackground.astro';
+import Switch from './Switch.astro';
 import { withBase } from '../data/url';
 import { ips } from './city/layouts';
 import { camera, frame, levelOfStep, placementOf, transform } from './pods-levels';
@@ -182,11 +183,10 @@ const POD = 78.400;
 
   <div class="controls needs-js">
     <button class="button" type="button" data-pause>Pause</button>
-    <fieldset data-modes hidden>
-      <legend class="visually-hidden">How packets cross between the nodes</legend>
-      <label><input type="radio" name="mode" value="overlay" checked /><span>Overlay</span></label>
-      <label><input type="radio" name="mode" value="direct" /><span>Direct routing</span></label>
-    </fieldset>
+    <Switch
+      legend="How packets cross between the nodes"
+      options={[{ value: 'overlay', label: 'Overlay' }, { value: 'direct', label: 'Direct routing' }]}
+    />
   </div>
   <p class="message needs-js" role="status" data-messages={JSON.stringify(messages)}>{messages.same}</p>
   <figcaption>Station = Pod. Platform = container. Zone = node. The IPs are examples.</figcaption>
@@ -254,12 +254,6 @@ const POD = 78.400;
 
   .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 26rem; margin: 1.25rem auto 0; }
   .controls .button { padding-inline: 1.1rem; }
-  fieldset { display: flex; flex: 1; min-width: 0; margin: 0; padding: 0; border: 3px solid var(--ink); border-radius: 2rem; overflow: hidden; }
-  label { position: relative; flex: 1 0 auto; display: grid; cursor: pointer; }
-  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  label span { display: grid; place-items: center; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
-  input:checked + span { background: var(--ink); color: var(--bg); }
-  fieldset:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 
   .message { min-height: 3.2em; max-width: 26rem; margin: 0.75rem auto 0.25rem; }
   figcaption { max-width: 26rem; margin-inline: auto; color: var(--muted); font-size: 0.875rem; }

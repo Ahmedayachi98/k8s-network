@@ -37,7 +37,7 @@ export const lessons: Lesson[] = [
     summary: 'Every Pod has its own IP and can reach Pods on other nodes.',
   },
   {
-    number: 2, part: 1, status: 'coming soon', slug: 'cni',
+    number: 2, part: 1, status: 'open', slug: 'cni',
     title: 'CNI: How a Pod Gets Its Network',
     summary: 'A CNI plugin connects each new Pod to the network.',
   },
