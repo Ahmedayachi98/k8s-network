@@ -1,0 +1,23 @@
+---
+import { lessonPath, lessons } from '../data/lessons';
+import { withBase } from '../data/url';
+
+/** Shows the lesson that follows. It becomes a link by itself when that lesson is open. */
+interface Props {
+  after: number;
+}
+const next = lessons.find(({ number }) => number === Astro.props.after + 1);
+const path = next && lessonPath(next);
+---
+
+{next && (
+  <p class="next-lesson">
+    <span>Next: {path ? <a href={withBase(path)}>{next.title}</a> : <strong>{next.title}</strong>}</span>
+    {!path && <span class="tag">Coming soon</span>}
+  </p>
+)}
+
+<style>
+  .next-lesson { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1.75rem 0 0; }
+  .tag { padding: 0.2rem 0.65rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; white-space: nowrap; }
+</style>

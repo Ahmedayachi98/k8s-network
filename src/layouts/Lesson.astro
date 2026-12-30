@@ -1,0 +1,113 @@
+---
+import Base from './Base.astro';
+import { withBase } from '../data/url';
+
+/** Every lesson: a picture beside numbered steps. Put the picture in the slot "picture", and one <section id="step-N"> per step. */
+interface Props {
+  title: string;
+  description: string;
+  steps: number;
+  /** The picture changes with each step, so phones scroll back up to it. */
+  pictureFirst?: boolean;
+}
+const { title, description, steps, pictureFirst = false } = Astro.props;
+---
+
+<Base title={`${title} | Kubernetes Networking for Beginners`} description={description}>
+  <div class="lesson-page">
+    <nav aria-label="Course"><a href={`${withBase()}#course`}>All lessons</a></nav>
+    <h1>{title}</h1>
+
+    <div class="lesson" data-picture-first={pictureFirst || undefined}>
+      <div class="picture" id="picture"><slot name="picture" /></div>
+
+      <div id="steps">
+        <p class="progress needs-js" id="progress">Step 1 of {steps}</p>
+        <slot />
+        <div class="buttons needs-js">
+          <button class="button" type="button" id="back" disabled>Back</button>
+          <button class="button primary" type="button" id="next">Next</button>
+          <a class="button primary" id="finish" href={`${withBase()}#course`} hidden>All lessons</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import type { StepChange } from '../components/lesson-step';
+
+  const lesson = document.querySelector<HTMLElement>('.lesson')!;
+  const picture = document.querySelector<HTMLElement>('#picture figure')!;
+  const steps = [...document.querySelectorAll<HTMLElement>('#steps > section')];
+  const progress = document.querySelector<HTMLElement>('#progress')!;
+  const back = document.querySelector<HTMLButtonElement>('#back')!;
+  const next = document.querySelector<HTMLButtonElement>('#next')!;
+  const finish = document.querySelector<HTMLAnchorElement>('#finish')!;
+  /** On a phone the picture is above the text. When it changes with each step, go back up to it. */
+  const goesToPicture = () => 'pictureFirst' in lesson.dataset && !window.matchMedia('(min-width: 53rem)').matches;
+  let current = 0;
+
+  function show(index: number, moved: boolean): void {
+    current = index;
+    steps.forEach((step, i) => step.classList.toggle('current', i === index));
+    progress.textContent = `Step ${index + 1} of ${steps.length}`;
+    back.disabled = index === 0;
+    next.hidden = index === steps.length - 1;
+    finish.hidden = !next.hidden;
+    lesson.dataset.step = String(index);
+    lesson.dispatchEvent(new CustomEvent<StepChange>('stepchange', { detail: { step: index, moved } }));
+    if (!moved) return;
+    steps[index]!.querySelector('h2')!.focus({ preventScroll: goesToPicture() });
+    if (goesToPicture()) picture.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+
+  function stepFromUrl(): number {
+    return Math.max(0, steps.findIndex((step) => `#${step.id}` === location.hash));
+  }
+
+  function go(index: number): void {
+    history.pushState(null, '', `#${steps[index]!.id}`);
+    show(index, true);
+  }
+
+  back.addEventListener('click', () => go(current - 1));
+  next.addEventListener('click', () => go(current + 1));
+  // Covers the browser's own Back and Forward buttons, and edited links.
+  window.addEventListener('popstate', () => show(stepFromUrl(), true));
+  show(stepFromUrl(), false);
+</script>
+
+<style is:global>
+  /* Global, because the text of each lesson comes from its own page. Everything stays below .lesson-page. */
+  .lesson-page {
+    > nav { padding-top: 1.25rem; }
+    > h1 { margin: 0.5rem 0 2rem; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1; letter-spacing: -0.045em; }
+  }
+  .lesson { display: grid; gap: 2rem; }
+  .lesson > * { min-width: 0; }
+
+  .lesson .progress { margin: 0 0 0.25rem; color: var(--muted); font-weight: 600; }
+  .lesson h2 { margin: 0 0 1rem; font-size: 1.6rem; }
+  .lesson h2:focus { outline: none; }
+  .lesson section { margin-bottom: 2rem; }
+  .lesson section p { margin: 0 0 1rem; max-width: 38rem; }
+
+  html.js .lesson section:not(.current) { display: none; }
+  html.js #steps:not(:has(.current)) #step-1 { display: block; }
+
+  .lesson section .note { padding-left: 1rem; border-left: 6px solid var(--line-blue); }
+
+  .lesson .warning { padding: 1rem 1rem 0.25rem; border-radius: 0.5rem; background: var(--warn-soft); }
+  .lesson .warning h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+  .lesson ol { padding-left: 1.4rem; }
+  .lesson ol li { margin-bottom: 1.25rem; padding-left: 0.25rem; }
+
+  .lesson .buttons { display: flex; gap: 0.75rem; }
+  .lesson .buttons .button { flex: 1; max-width: 12rem; text-align: center; }
+
+  @media (min-width: 53rem) {
+    .lesson { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+    .lesson .picture { position: sticky; top: calc(var(--header) + 1rem); }
+  }
+</style>

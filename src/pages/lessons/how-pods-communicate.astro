@@ -1,0 +1,171 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import PodsDiagram from '../../components/PodsDiagram.astro';
+import { commands } from '../../data/pods-commands';
+
+const docs = 'https://kubernetes.io/docs';
+const model = `${docs}/concepts/services-networking/#the-kubernetes-network-model`;
+const kubectl = `${docs}/reference/kubectl/generated`;
+const cni = 'https://www.cni.dev/plugins/current/main';
+const calico = 'https://docs.tigera.io/calico/latest/networking/determine-best-networking';
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="How Pods Communicate"
+  description="Follow a packet inside a Pod, between Pods on one node, and between nodes."
+  steps={5}
+  pictureFirst
+>
+  <PodsDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">Same Pod: use localhost</h2>
+    <p>
+      A Pod can hold more than one container. <a href={`${docs}/concepts/workloads/pods/#pod-networking`}>All containers in a Pod share one IP address and the same ports</a>.
+    </p>
+    <p>
+      So they talk through <code>localhost</code>, which means “this same place”. The container <code>app</code> calls <code>localhost:9090</code> and reaches <code>helper</code>.
+    </p>
+    <p>They share the ports, so each container must use a different one: <code>8080</code> and <code>9090</code>.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">Same node: Pod to Pod</h2>
+    <p>
+      A node is one machine in the cluster. Here, two Pods run on Node 1. <a href={model}>Each Pod has its own IP address</a>, so <code>localhost</code> does not reach the other Pod.
+    </p>
+    <p>
+      Pod A sends the packet to the IP and port of Pod B: <code>10.244.1.12:8080</code>. Two Pods can use the same port, because each Pod has its own IP.
+    </p>
+    <p>
+      What connects them? Often a virtual bridge. <a href={`${cni}/bridge/`}>It works like a network switch inside the node</a>.
+      It depends on the CNI plugin, the software that builds the Pod network. <a href={`${cni}/ptp/`}>Some plugins do not use a bridge</a>.
+    </p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Different nodes: cross the network</h2>
+    <p>
+      Pod C runs on Node 2, another machine. Pod A still uses only the IP of Pod C. <a href={model}>Pods can reach each other directly, on the same node or on different nodes</a>.
+    </p>
+    <p>There are two common ways to cross:</p>
+    <ul>
+      <li>
+        <strong>Overlay:</strong> <a href={`${calico}#overlay-networks`}>the packet is wrapped in another packet that uses the node IPs</a>.
+        Node 2 takes the outer packet off. The network between the nodes does not need to know the Pod IPs.
+      </li>
+      <li>
+        <strong>Direct routing:</strong> the packet is not wrapped. <a href="https://docs.cilium.io/en/stable/network/concepts/routing/#native-routing">The nodes, or the network between them, must have routes to the Pod IPs</a>.
+      </li>
+    </ul>
+    <p>In both ways, the Pod IPs in the packet stay the same. Your CNI plugin and its settings decide which way is used.</p>
+    <LookAtPicture>choose “Overlay”, then “Direct routing”. Watch the packet when it leaves Node 1.</LookAtPicture>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Under the Pods: node to node</h2>
+    <p>
+      The nodes are machines, and they have their own IPs: <code>192.168.0.11</code> and <code>192.168.0.12</code>. <a href={`${docs}/reference/node/node-status/#addresses`}>Kubernetes shows this address as the node's InternalIP</a>.
+    </p>
+    <p>All traffic between Pods on different nodes travels on this network.</p>
+    <p>
+      In the cloud, it is often a VPC, a private network for your machines. For example, <a href="https://docs.cloud.google.com/vpc/docs/vpc">a Google Cloud VPC network connects virtual machines</a>.
+      In other places, it is the normal network between the machines.
+    </p>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <div class="warning">
+      <h3>Only on a local practice cluster</h3>
+      <p>
+        You need Docker, <a href={`${docs}/tasks/tools/#kind`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+      </p>
+      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+      <Command code={commands.before} />
+    </div>
+
+    <ol>
+      <li>
+        <a href={`${kind}/configuration/#nodes`}>Create a practice cluster with 2 workers</a>. A worker is a node that runs your Pods.
+        <Command code={commands.create} />
+      </li>
+      <li>
+        Check the context again. <a href={`${kind}/quick-start/#interacting-with-your-cluster`}>kind puts <code>kind-</code> before the cluster name</a>.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+      </li>
+      <li>
+        Look at the nodes.
+        <Command code={commands.nodes} />
+        <code>INTERNAL-IP</code> is the IP of each node.
+      </li>
+      <li>
+        Create three Pods. <code>pod-a</code> has two containers. <a href={`${docs}/tasks/configure-pod-container/assign-pods-nodes/#create-a-pod-that-gets-scheduled-to-specific-node`}><code>nodeName</code> puts each Pod on the node you choose</a>.
+        <Command code={commands.pods} />
+        <Command code={commands.wait} />
+      </li>
+      <li>
+        <strong>Same Pod.</strong> <a href={`${kubectl}/kubectl_exec/`}>Run a command inside</a> <code>app</code>, and call <code>helper</code> through <code>localhost</code>.
+        <Command code={commands.localhost} />
+        The answer is <code>pod-a</code>. The packet did not leave the Pod.
+      </li>
+      <li>
+        Look at the columns <code>IP</code> and <code>NODE</code>.
+        <Command code={commands.list} />
+        Each Pod has its own IP. <code>pod-a</code> and <code>pod-b</code> are on the same node. <code>pod-c</code> is on the other one.
+      </li>
+      <li>
+        <strong>Same node.</strong> Save the IP of <code>pod-b</code>, then call it from <code>pod-a</code> on port <code>8080</code>.
+        <Command code={commands.sameNode} />
+        The answer is <code>pod-b</code>.
+      </li>
+      <li>
+        <strong>Different nodes.</strong> Do the same with <code>pod-c</code>. This time, ask which address it sees.
+        <Command code={commands.remote} />
+        The answer is the IP of <code>pod-a</code>, then a port. The Pod IP did not change on the way.
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with the Pods inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <p class="note">
+      <strong>No bridge here?</strong> Your practice cluster may not have a virtual bridge, because it depends on the CNI plugin.
+      <a href="https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/README.md">kind's own plugin uses <code>ptp</code></a>: a separate link from each Pod to the node, without a bridge. Between nodes, it uses direct routing.
+    </p>
+
+    <h3>Summary</h3>
+    <div class="table" tabindex="0" role="region" aria-label="Summary table">
+      <table>
+        <thead>
+          <tr><th scope="col">Who talks</th><th scope="col">Which address</th><th scope="col">What connects them</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Containers in one Pod</th><td><code>localhost</code> and a port</td><td>The network inside the Pod</td></tr>
+          <tr><th scope="row">Pods on the same node</th><td>Pod IP</td><td>Often a virtual bridge</td></tr>
+          <tr><th scope="row">Pods on different nodes</th><td>Pod IP</td><td>The network between nodes, with an overlay or direct routing</td></tr>
+          <tr><th scope="row">Two nodes</th><td>Node IP</td><td>The network between machines, often a VPC in the cloud</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <NextLesson after={1} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.75rem; }
+  .table { max-width: 38rem; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.4; }
+  th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+</style>

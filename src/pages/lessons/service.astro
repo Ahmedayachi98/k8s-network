@@ -1,9 +1,8 @@
 ---
-import Base from '../../layouts/Base.astro';
+import Lesson from '../../layouts/Lesson.astro';
 import Command from '../../components/Command.astro';
 import LookAtPicture from '../../components/LookAtPicture.astro';
 import ServiceDiagram from '../../components/ServiceDiagram.astro';
-import { withBase } from '../../data/url';
 
 const docs = 'https://kubernetes.io/docs';
 const service = `${docs}/concepts/services-networking/service/`;
@@ -11,188 +10,109 @@ const slices = `${docs}/concepts/services-networking/endpoint-slices/`;
 const kubectl = `${docs}/reference/kubectl/generated`;
 ---
 
-<Base
-  title="What Is a Service? | Kubernetes Networking for Beginners"
+<Lesson
+  title="What Is a Service?"
   description="A Kubernetes Service gives one stable address to a group of Pods that can change."
+  steps={4}
 >
-  <nav aria-label="Course"><a href={`${withBase()}#course`}>All lessons</a></nav>
-  <h1>What Is a Service?</h1>
+  <ServiceDiagram slot="picture" />
 
-  <div class="lesson">
-    <div class="picture"><ServiceDiagram /></div>
+  <section id="step-1">
+    <h2 tabindex="-1">Pod IPs do not last</h2>
+    <p>
+      Your app runs in Pods.
+      <a href={`${docs}/tutorials/services/connect-applications-service/#creating-a-service`}>Each Pod has its own IP address, and a new Pod gets a different one</a>.
+    </p>
+    <p>
+      Pods are not permanent. A Pod can be deleted, or its machine can fail. A Deployment uses a ReplicaSet to run your Pods, and
+      <a href={`${docs}/concepts/workloads/controllers/replicaset/#bare-pods`}>the ReplicaSet replaces Pods that are gone</a>.
+    </p>
+    <p>
+      Now think about a client that saved the old IP. That Pod is gone, so the client's requests fail. Clients need an address that stays the same.
+    </p>
+    <LookAtPicture>press “Delete a Pod” and compare the old IP with the new one.</LookAtPicture>
+  </section>
 
-    <div id="steps">
-      <p class="progress needs-js" id="progress">Step 1 of 4</p>
+  <section id="step-2">
+    <h2 tabindex="-1">A Service is one stable address</h2>
+    <p>
+      A Service stands in front of a group of Pods. It has its own IP, called the cluster IP.
+      <a href={`${docs}/tutorials/services/connect-applications-service/#creating-a-service`}>This IP does not change while the Service exists</a>.
+    </p>
+    <p>
+      A Service also has a name. <a href={`${docs}/concepts/services-networking/dns-pod-service/#services`}>The cluster's DNS turns that name into an address</a>.
+      In the picture, the Service is named <code>web</code>. A Pod in the same <a href={`${docs}/concepts/services-networking/dns-pod-service/#namespaces-of-services`}>namespace can use the short name</a> <code>web</code>.
+    </p>
+    <p>The client only needs to know the Service. It does not need to know any Pod.</p>
+    <p class="note">
+      <strong>Map and reality:</strong> on the map, the Service is an interchange, like a big station. In a real cluster, <a href={`${docs}/reference/networking/virtual-ips/#ip-address-assignment-to-services`}>a Service is a rule in the network, not a real place that packets stop at</a>.
+    </p>
+    <LookAtPicture>delete a Pod again. The Service IP <code>10.96.0.20</code> stays the same.</LookAtPicture>
+  </section>
 
-      <section id="step-1">
-        <h2 tabindex="-1">Pod IPs do not last</h2>
-        <p>
-          Your app runs in Pods.
-          <a href={`${docs}/tutorials/services/connect-applications-service/#creating-a-service`}>Each Pod has its own IP address, and a new Pod gets a different one</a>.
-        </p>
-        <p>
-          Pods are not permanent. A Pod can be deleted, or its machine can fail. A Deployment uses a ReplicaSet to run your Pods, and
-          <a href={`${docs}/concepts/workloads/controllers/replicaset/#bare-pods`}>the ReplicaSet replaces Pods that are gone</a>.
-        </p>
-        <p>
-          Now think about a client that saved the old IP. That Pod is gone, so the client's requests fail. Clients need an address that stays the same.
-        </p>
-        <LookAtPicture>press “Delete a Pod” and compare the old IP with the new one.</LookAtPicture>
-      </section>
+  <section id="step-3">
+    <h2 tabindex="-1">Labels find Pods, readiness filters them</h2>
+    <p>
+      A label is a small tag on a Pod, like <code>app=web</code>. <a href={`${service}#defining-a-service`}>A Service has a selector, which says which labels to look for</a>.
+      Every Pod with matching labels belongs to the Service.
+    </p>
+    <p>
+      Kubernetes keeps the list of Pod addresses in objects called EndpointSlices. <a href={`${service}#cloud-native-service-discovery`}>It updates them when the Pods of the Service change</a>.
+    </p>
+    <p>
+      A new Pod may need time to start. A readiness probe is a check that asks, “Can you take traffic now?”
+      <a href={`${docs}/concepts/workloads/pods/pod-lifecycle/#readiness-probe`}>If the check fails, the Pod's IP is removed from the EndpointSlices</a>.
+      So, normally, only ready Pods get traffic.
+    </p>
+    <p>
+      Which ready Pod gets the request? In a common setup, <a href={`${docs}/reference/networking/virtual-ips/#proxy-mode-iptables`}>kube-proxy picks one at random by default</a>.
+    </p>
+    <LookAtPicture>delete a Pod. The new Pod gets no traffic until it says “Ready”.</LookAtPicture>
+  </section>
 
-      <section id="step-2">
-        <h2 tabindex="-1">A Service is one stable address</h2>
-        <p>
-          A Service stands in front of a group of Pods. It has its own IP, called the cluster IP.
-          <a href={`${docs}/tutorials/services/connect-applications-service/#creating-a-service`}>This IP does not change while the Service exists</a>.
-        </p>
-        <p>
-          A Service also has a name. <a href={`${docs}/concepts/services-networking/dns-pod-service/#services`}>The cluster's DNS turns that name into an address</a>.
-          In the picture, the Service is named <code>web</code>. A Pod in the same <a href={`${docs}/concepts/services-networking/dns-pod-service/#namespaces-of-services`}>namespace can use the short name</a> <code>web</code>.
-        </p>
-        <p>The client only needs to know the Service. It does not need to know any Pod.</p>
-        <p class="note">
-          <strong>Map and reality:</strong> on the map, the Service is an interchange, like a big station. In a real cluster, <a href={`${docs}/reference/networking/virtual-ips/#ip-address-assignment-to-services`}>a Service is a rule in the network, not a real place that packets stop at</a>.
-        </p>
-        <LookAtPicture>delete a Pod again. The Service IP <code>10.96.0.20</code> stays the same.</LookAtPicture>
-      </section>
-
-      <section id="step-3">
-        <h2 tabindex="-1">Labels find Pods, readiness filters them</h2>
-        <p>
-          A label is a small tag on a Pod, like <code>app=web</code>. <a href={`${service}#defining-a-service`}>A Service has a selector, which says which labels to look for</a>.
-          Every Pod with matching labels belongs to the Service.
-        </p>
-        <p>
-          Kubernetes keeps the list of Pod addresses in objects called EndpointSlices. <a href={`${service}#cloud-native-service-discovery`}>It updates them when the Pods of the Service change</a>.
-        </p>
-        <p>
-          A new Pod may need time to start. A readiness probe is a check that asks, “Can you take traffic now?”
-          <a href={`${docs}/concepts/workloads/pods/pod-lifecycle/#readiness-probe`}>If the check fails, the Pod's IP is removed from the EndpointSlices</a>.
-          So, normally, only ready Pods get traffic.
-        </p>
-        <p>
-          Which ready Pod gets the request? In a common setup, <a href={`${docs}/reference/networking/virtual-ips/#proxy-mode-iptables`}>kube-proxy picks one at random by default</a>.
-        </p>
-        <LookAtPicture>delete a Pod. The new Pod gets no traffic until it says “Ready”.</LookAtPicture>
-      </section>
-
-      <section id="step-4">
-        <h2 tabindex="-1">Try it yourself</h2>
-        <div class="warning">
-          <h3>First, check your cluster</h3>
-          <p>
-            Use a local practice cluster, never a work cluster. <a href={`${docs}/tasks/tools/#kind`}>kind</a> and
-            <a href={`${docs}/tasks/tools/#minikube`}>minikube</a> can run one on your computer.
-          </p>
-          <p><a href={`${kubectl}/kubectl_config/kubectl_config_current-context/`}>This command shows which cluster setup kubectl uses now</a>:</p>
-          <Command code="kubectl config current-context" />
-          <p>
-            The name is often <code>kind-kind</code> or <code>minikube</code>. If you see another name and you are not sure what it is, stop here.
-          </p>
-        </div>
-
-        <ol>
-          <li>
-            <a href={`${kubectl}/kubectl_create/kubectl_create_deployment/`}>Create a Deployment</a> with 3 replicas, which means 3 Pods. Then wait until they are ready.
-            <Command code={'kubectl create deployment web --image=nginx:stable --replicas=3\nkubectl rollout status deployment/web'} />
-          </li>
-          <li>
-            Put a Service in front of it. <a href={`${kubectl}/kubectl_expose/`}><code>expose</code> uses the Deployment's selector for the new Service</a>.
-            <Command code={'kubectl expose deployment web --port=80\nkubectl get service web'} />
-            Look at <code>CLUSTER-IP</code>. This is the stable IP.
-          </li>
-          <li>
-            List the Pods and the EndpointSlices. <a href={`${slices}#ownership`}>The label <code>kubernetes.io/service-name</code> shows which Service a slice belongs to</a>.
-            <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web'} />
-            The same 3 Pod IPs are in both lists.
-          </li>
-          <li>
-            <a href={`${kubectl}/kubectl_delete/`}>Delete one Pod</a>. Copy a name from your list and use it in place of <code>POD_NAME</code>.
-            <Command code="kubectl delete pod POD_NAME" />
-          </li>
-          <li>
-            Look again.
-            <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web\nkubectl get service web'} />
-            One Pod has a new name and a new IP. The EndpointSlice has the new IP too. The Service still has the same <code>CLUSTER-IP</code>.
-          </li>
-          <li>
-            Clean up when you are done.
-            <Command code="kubectl delete service,deployment web" />
-          </li>
-        </ol>
-      </section>
-
-      <div class="buttons needs-js">
-        <button class="button" type="button" id="back" disabled>Back</button>
-        <button class="button primary" type="button" id="next">Next</button>
-        <a class="button primary" id="finish" href={`${withBase()}#course`} hidden>All lessons</a>
-      </div>
+  <section id="step-4">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <div class="warning">
+      <h3>First, check your cluster</h3>
+      <p>
+        Use a local practice cluster, never a work cluster. <a href={`${docs}/tasks/tools/#kind`}>kind</a> and
+        <a href={`${docs}/tasks/tools/#minikube`}>minikube</a> can run one on your computer.
+      </p>
+      <p><a href={`${kubectl}/kubectl_config/kubectl_config_current-context/`}>This command shows which cluster setup kubectl uses now</a>:</p>
+      <Command code="kubectl config current-context" />
+      <p>
+        The name is often <code>kind-kind</code> or <code>minikube</code>. If you see another name and you are not sure what it is, stop here.
+      </p>
     </div>
-  </div>
-</Base>
 
-<script>
-  const steps = [...document.querySelectorAll<HTMLElement>('#steps > section')];
-  const progress = document.querySelector<HTMLElement>('#progress')!;
-  const back = document.querySelector<HTMLButtonElement>('#back')!;
-  const next = document.querySelector<HTMLButtonElement>('#next')!;
-  const finish = document.querySelector<HTMLAnchorElement>('#finish')!;
-  let current = 0;
-
-  function show(index: number, moveFocus: boolean): void {
-    current = index;
-    steps.forEach((step, i) => step.classList.toggle('current', i === index));
-    progress.textContent = `Step ${index + 1} of ${steps.length}`;
-    back.disabled = index === 0;
-    next.hidden = index === steps.length - 1;
-    finish.hidden = !next.hidden;
-    if (moveFocus) steps[index]!.querySelector('h2')!.focus();
-  }
-
-  function stepFromUrl(): number {
-    return Math.max(0, steps.findIndex((step) => `#${step.id}` === location.hash));
-  }
-
-  function go(index: number): void {
-    history.pushState(null, '', `#${steps[index]!.id}`);
-    show(index, true);
-  }
-
-  back.addEventListener('click', () => go(current - 1));
-  next.addEventListener('click', () => go(current + 1));
-  // Covers the browser's own Back and Forward buttons, and edited links.
-  window.addEventListener('popstate', () => show(stepFromUrl(), true));
-  show(stepFromUrl(), false);
-</script>
-
-<style>
-  nav { padding-top: 1.25rem; }
-  h1 { margin: 0.5rem 0 2rem; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1; letter-spacing: -0.045em; }
-  .lesson { display: grid; gap: 2rem; }
-  .lesson > * { min-width: 0; }
-
-  .progress { margin: 0 0 0.25rem; color: var(--muted); font-weight: 600; }
-  h2 { margin: 0 0 1rem; font-size: 1.6rem; }
-  h2:focus { outline: none; }
-  section { margin-bottom: 2rem; }
-  section p { margin: 0 0 1rem; max-width: 38rem; }
-
-  :global(html.js) section:not(.current) { display: none; }
-  :global(html.js) #steps:not(:has(.current)) #step-1 { display: block; }
-
-  .note { padding-left: 1rem; border-left: 6px solid var(--line-blue); }
-
-  .warning { padding: 1rem 1rem 0.25rem; border-radius: 0.5rem; background: var(--warn-soft); }
-  .warning h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }
-  ol { padding-left: 1.4rem; }
-  li { margin-bottom: 1.25rem; padding-left: 0.25rem; }
-
-  .buttons { display: flex; gap: 0.75rem; }
-  .buttons .button { flex: 1; max-width: 12rem; text-align: center; }
-
-  @media (min-width: 53rem) {
-    .lesson { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
-    .picture { position: sticky; top: calc(var(--header) + 1rem); }
-  }
-</style>
+    <ol>
+      <li>
+        <a href={`${kubectl}/kubectl_create/kubectl_create_deployment/`}>Create a Deployment</a> with 3 replicas, which means 3 Pods. Then wait until they are ready.
+        <Command code={'kubectl create deployment web --image=nginx:stable --replicas=3\nkubectl rollout status deployment/web'} />
+      </li>
+      <li>
+        Put a Service in front of it. <a href={`${kubectl}/kubectl_expose/`}><code>expose</code> uses the Deployment's selector for the new Service</a>.
+        <Command code={'kubectl expose deployment web --port=80\nkubectl get service web'} />
+        Look at <code>CLUSTER-IP</code>. This is the stable IP.
+      </li>
+      <li>
+        List the Pods and the EndpointSlices. <a href={`${slices}#ownership`}>The label <code>kubernetes.io/service-name</code> shows which Service a slice belongs to</a>.
+        <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web'} />
+        The same 3 Pod IPs are in both lists.
+      </li>
+      <li>
+        <a href={`${kubectl}/kubectl_delete/`}>Delete one Pod</a>. Copy a name from your list and use it in place of <code>POD_NAME</code>.
+        <Command code="kubectl delete pod POD_NAME" />
+      </li>
+      <li>
+        Look again.
+        <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web\nkubectl get service web'} />
+        One Pod has a new name and a new IP. The EndpointSlice has the new IP too. The Service still has the same <code>CLUSTER-IP</code>.
+      </li>
+      <li>
+        Clean up when you are done.
+        <Command code="kubectl delete service,deployment web" />
+      </li>
+    </ol>
+  </section>
+</Lesson>
