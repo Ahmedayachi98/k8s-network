@@ -37,7 +37,11 @@ import { repository, withBase } from '../data/url';
       </ul>
     </div>
 
-    <p class="copyright">© 2026 Ahmedayachi98</p>
+    <p class="copyright">
+      © 2026 Ahmedayachi98
+      {/* The counter itself is in Base.astro. Both are only on the public site. */}
+      {import.meta.env.PROD && <span class="counts">Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, without cookies.</span>}
+    </p>
   </div>
 </footer>
 
@@ -52,6 +56,8 @@ import { repository, withBase } from '../data/url';
   a { color: var(--ink); }
   .short { white-space: nowrap; }
   .copyright { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--node-edge); max-width: none; font-size: 0.875rem; }
+
+  .counts { display: block; margin-top: 0.4rem; }
 
   @media (min-width: 40rem) {
     .wrap { grid-template-columns: 1fr 1fr; }

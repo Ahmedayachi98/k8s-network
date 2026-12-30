@@ -1,0 +1,272 @@
+---
+import CityBackground from './map/CityBackground.astro';
+import { withBase } from '../data/url';
+import { ips } from './city/layouts';
+import { camera, frame, levelOfStep, placementOf, transform } from './pods-levels';
+
+const [podA, podB, podC] = ips.web;
+const [node1, node2] = ['192.168.0.11', '192.168.0.12'];
+const podIcon = withBase('icons/kubernetes/pod.svg');
+const cameras = levelOfStep.map((level) => transform(camera(level), 'px'));
+
+// Tracks. Each one is drawn in the frame of its own level.
+const localhost = 'M190 206V352';
+const bridge = 'M100 260V354L120 374H260L280 354V260';
+const exit = 'M210 374L230 394V436';
+const network = 'M122.500 231.700V288L132.500 298H318L328 308V338';
+const arrival = 'M328 338V370';
+// Trips for the packet, from the start to the end.
+const betweenPods = 'M53.500 134V188.200L64.100 198.800H111.900L122.500 209.400V288L132.500 298H318L328 308V386';
+const betweenNodes = 'M122.500 217V288L132.500 298H318L328 308V353';
+const trips = [localhost, bridge, betweenPods, betweenNodes];
+
+const messages = {
+  same: 'The packet stays inside the Pod. It goes from app to helper through localhost.',
+  bridge: 'The packet leaves Pod A, crosses the virtual bridge, and enters Pod B.',
+  overlay: 'Overlay: the packet crosses inside another packet, with the node IPs.',
+  direct: 'Direct routing: the packet crosses with its Pod IPs. Nothing is wrapped around it.',
+  nodes: 'Node 1 talks to Node 2. They use their own IPs, not Pod IPs.',
+};
+const smallPods = [
+  { x: 14.300, y: 46.100, height: 100.700, name: 'Pod A', ip: podA },
+  { x: 109.700, y: 46.100, height: 100.700, name: 'Pod B', ip: podB },
+  { x: 289, y: 370, height: 94, name: 'Pod C', ip: podC },
+];
+const POD = 78.400;
+---
+
+<figure id="pods-diagram" tabindex="-1" aria-label="Pod communication diagram">
+  <p class="visually-hidden">
+    One drawing that zooms out. It starts inside Pod A, with the IP {podA}, where the containers app and helper talk through localhost.
+    Then Pod A becomes small, and you see Node 1 with Pod A, Pod B and a virtual bridge between them. Pod B has the IP {podB}.
+    Then Node 1 becomes small, and you see Node 2 with Pod C, which has the IP {podC}. A network connects the two nodes.
+    Node 1 has the IP {node1} and Node 2 has the IP {node2}.
+  </p>
+  <div class="panel netmap">
+    <div class="streets"><CityBackground /></div>
+    <svg viewBox={`0 0 ${frame.width} ${frame.height}`} aria-hidden="true">
+      <g class="world" data-world data-step="0" data-cameras={JSON.stringify(cameras)} style={`transform: ${cameras[0]}`}>
+        {/* Level 3: two nodes and the network between them */}
+        <rect class="network" x="8" y="240" width="364" height="90" rx="14" />
+        <rect class="zone node" x="175" y="338" width="198" height="134" rx="12" />
+        <path class="glow blue" d={network} />
+        <path class="track-edge" d={network} />
+        <path class="track blue" d={network} />
+        <g class="pods">
+          <rect class="plate" x="298" y="347" width="60" height="14" rx="5" />
+          <path class="track-edge" d={arrival} />
+          <path class="track green" d={arrival} />
+        </g>
+
+        {/* Level 2: Node 1 */}
+        <g transform={transform(placementOf(1))}>
+          <rect class="zone node" x="14" y="14" width="352" height="422" rx="22" />
+          <text class="area big" x="34" y="50" data-show="0 1">Node 1</text>
+          <g class="pods">
+            <rect class="plate" x="74" y="352" width="232" height="70" rx="14" />
+            {[exit, bridge].map((d) => (
+              <g>
+                <path class="glow green" d={d} />
+                <path class="track-edge" d={d} />
+                <path class="track green" d={d} />
+              </g>
+            ))}
+            <g data-show="0 1">
+              <text class="name" x="150" y="405">Virtual bridge</text>
+              <rect class="pill" x="112" y="306" width="156" height="26" rx="8" />
+              <text class="detail code" x="190" y="323.500">to {podB}:8080</text>
+            </g>
+
+            <rect class="pod" x="206" y="86" width="148" height="190" rx="11" />
+            <g data-show="0 1">
+              <rect class="container" x="221" y="130" width="118" height="44" rx="6" />
+              <text class="name" x="280" y="148">app</text>
+              <text class="detail" x="280" y="165">port 8080</text>
+            </g>
+
+            {/* Level 1: Pod A */}
+            <g transform={transform(placementOf(0))}>
+              <rect class="pod" x="14" y="14" width="352" height="452" rx="26" />
+              <g data-show="0 1">
+                <path class="glow green" d={localhost} />
+                <path class="track-edge" d={localhost} />
+                <path class="track green" d={localhost} />
+              </g>
+              {[{ y: 118, name: 'app', port: 8080 }, { y: 336, name: 'helper', port: 9090 }].map(({ y, name, port }) => (
+                <g>
+                  <rect class="container" x="50" y={y} width="280" height="104" rx="14" data-show="0 1" />
+                  <g data-show="0">
+                    <text class="detail" x="190" y={y + 28}>container</text>
+                    <text class="name big" x="190" y={y + 54}>{name}</text>
+                    <text class="detail" x="190" y={y + 78}>port {port}</text>
+                  </g>
+                </g>
+              ))}
+              <g data-show="0">
+                <image href={podIcon} x="46" y="38" width="50" height="48" />
+                <text class="big strong" x="110" y="58">Pod A</text>
+                <text class="ip" x="110" y="81">{podA}</text>
+                <text class="detail end" x="334" y="58">one IP,</text>
+                <text class="detail end" x="334" y="76">shared</text>
+                <rect class="pill" x="204" y="265" width="134" height="28" rx="8" />
+                <text class="detail code" x="271" y="283.500">localhost:9090</text>
+              </g>
+              <g data-packets="0"></g>
+            </g>
+          </g>
+
+          {/* Labels that replace the ones that became too small to read */}
+          <g data-show="1">
+            {[{ y: 148, name: 'app', port: 8080 }, { y: 239.600, name: 'helper', port: 9090 }].map(({ y, name, port }) => (
+              <g>
+                <text class="name" x="99.800" y={y}>{name}</text>
+                <text class="detail" x="99.800" y={y + 17}>port {port}</text>
+              </g>
+            ))}
+            {[{ x: 26, name: 'Pod A', ip: podA }, { x: 206, name: 'Pod B', ip: podB }].map(({ x, name, ip }) => (
+              <g>
+                <image href={podIcon} x={x + 8} y="93" width="29" height="28" />
+                <text class="strong" x={x + 43} y="105">{name}</text>
+                <text class="ip" x={x + 43} y="120">{ip}</text>
+              </g>
+            ))}
+          </g>
+          <g data-packets="1"></g>
+        </g>
+
+        {/* Labels of level 3 */}
+        <g data-show="2 3 4">
+          <text class="strong" x="18" y="32">Node 1</text>
+          <text class="code end" x="185" y="32">{node1}</text>
+          <text class="strong" x="186" y="360">Node 2</text>
+          <text class="code" x="186" y="378">{node2}</text>
+          <text class="area" x="14" y="352">Network between</text>
+          <text class="area" x="14" y="369">the nodes</text>
+        </g>
+        <g class="pods" data-show="2 3 4">
+          {smallPods.map(({ x, y, height, name, ip }, i) => (
+            <g>
+              {i === 2 && <rect class="pod" x={x} y={y} width={POD} height={height} rx="6" />}
+              <image href={podIcon} x={x + POD / 2 - 14.500} y={y + 8} width="29" height="28" />
+              <text class="name" x={x + POD / 2} y={y + 51}>{name}</text>
+              <rect class="pill" x={x + POD / 2 - 44} y={y + 60} width="88" height="22" rx="7" />
+              <text class="code middle tight" x={x + POD / 2} y={y + 75.500}>{ip}</text>
+            </g>
+          ))}
+        </g>
+        <g data-show="2 4">
+          {/* Above the network, so the label of the packet never covers it. */}
+          <rect class="pill" x="219" y="206" width="152" height="24" rx="8" />
+          <text class="detail code" x="295" y="222.500">to {podC}:8080</text>
+        </g>
+
+        <g data-packets="2"></g>
+        <g data-tag visibility="hidden">
+          <g class="wrap" data-wrap>
+            <rect x="-107" y="-25" width="214" height="50" rx="9" />
+            <text class="code middle" y="-8">{node1} → {node2}</text>
+          </g>
+          <g data-inner="pods">
+            <rect class="inner" x="-99" y="0" width="198" height="20" rx="6" />
+            <text class="code middle" y="14.500">{podA} → {podC}</text>
+          </g>
+          <g data-inner="nodes">
+            <rect class="inner" x="-107" y="-12" width="214" height="24" rx="7" />
+            <text class="code middle" y="4.500">{node1} → {node2}</text>
+          </g>
+        </g>
+        <defs>{trips.map((d, i) => <path data-trip={i} d={d} />)}</defs>
+      </g>
+    </svg>
+  </div>
+
+  <div class="controls needs-js">
+    <button class="button" type="button" data-pause>Pause</button>
+    <fieldset data-modes hidden>
+      <legend class="visually-hidden">How packets cross between the nodes</legend>
+      <label><input type="radio" name="mode" value="overlay" checked /><span>Overlay</span></label>
+      <label><input type="radio" name="mode" value="direct" /><span>Direct routing</span></label>
+    </fieldset>
+  </div>
+  <p class="message needs-js" role="status" data-messages={JSON.stringify(messages)}>{messages.same}</p>
+  <figcaption>Station = Pod. Platform = container. Zone = node. The IPs are examples.</figcaption>
+</figure>
+
+<script>
+  import { startPodsMap } from './pods-map';
+
+  const root = document.querySelector<HTMLElement>('#pods-diagram');
+  if (root) startPodsMap(root);
+</script>
+
+<style>
+  figure { margin: 0; }
+  figure:focus { outline: none; }
+  .panel { position: relative; max-width: 26rem; margin-inline: auto; overflow: hidden; border: 1px solid var(--node-edge); border-radius: 1.25rem; }
+  .streets { position: absolute; inset: 0; }
+  .streets :global(.city) { mask-image: none; }
+  .panel > svg { position: relative; display: block; width: 100%; aspect-ratio: 380 / 480; }
+
+  .zone { fill: var(--node); stroke: var(--node-edge); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .pod { fill: var(--zone); stroke: var(--line-green); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .container { fill: var(--pill); stroke: var(--node-edge); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .network { fill: var(--plate); stroke: var(--node-edge); stroke-width: 1.5; }
+  :global(.netmap) .glow { opacity: calc(var(--glow) * 0.45); }
+  :global(.netmap) .strong { font-weight: 600; }
+  :global(.netmap) .big { font-size: 18px; }
+  :global(.netmap) .code { font-family: var(--mono); font-size: 12.3px; font-stretch: 75%; fill: var(--ink); }
+  :global(.netmap) [data-show='0'] .code { font-size: 13px; }
+  :global(.netmap) .tight { font-size: 11.9px; }
+  :global(.netmap) .end { text-anchor: end; }
+  :global(.netmap) .middle { text-anchor: middle; }
+
+  /* Orange is the packet. The box around it is the second packet of an overlay. */
+  .inner { fill: var(--pill); stroke: var(--packet); stroke-width: 2; }
+  .wrap rect { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+  .wrap { opacity: 0; transform: scale(1.12); transition: opacity 0.25s, transform 0.25s; }
+  .wrap.on { opacity: 1; transform: none; }
+
+  /* The zoom. Labels leave early and arrive late, so nobody sees them at the wrong size. */
+  .world { transform-origin: 0 0; transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1); }
+  [data-show] { opacity: 0; transition: opacity 0.25s; }
+  .world[data-step='0'] [data-show~='0'],
+  .world[data-step='1'] [data-show~='1'],
+  .world[data-step='2'] [data-show~='2'],
+  .world[data-step='3'] [data-show~='3'],
+  .world[data-step='4'] [data-show~='4'] { opacity: 1; transition: opacity 0.35s 0.65s; }
+  .world :global(.packet) { animation: arrive 0.3s var(--arrive, 0.9s) both; }
+  @keyframes arrive { from { opacity: 0; } }
+
+  /* Step 4: the Pods go dark, and the network under them lights up. */
+  .network, .node, .world :global(.blue) { transition: stroke 0.4s, stroke-width 0.4s, opacity 0.4s; }
+  .pods { transition: opacity 0.4s; }
+  .world[data-step='3'] .pods, .world[data-step='3'] .pods[data-show~='3'] { opacity: 0.28; transition: opacity 0.4s; }
+  .world[data-step='3'] .pods .pods { opacity: 1; }
+  .world[data-step='3'] .network { stroke: var(--line-blue); stroke-width: 3; }
+  .world[data-step='3'] .node { stroke: var(--line-blue); stroke-width: 2.5; }
+  .world[data-step='3'] .glow.blue { opacity: calc(var(--glow) * 1.4); }
+
+  .world.still, .world.still * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .world, .world * { transition: none !important; }
+    .world :global(.packet) { animation: none; }
+  }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 26rem; margin: 1.25rem auto 0; }
+  .controls .button { padding-inline: 1.1rem; }
+  fieldset { display: flex; flex: 1; min-width: 0; margin: 0; padding: 0; border: 3px solid var(--ink); border-radius: 2rem; overflow: hidden; }
+  label { position: relative; flex: 1 0 auto; display: grid; cursor: pointer; }
+  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  label span { display: grid; place-items: center; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+  input:checked + span { background: var(--ink); color: var(--bg); }
+  fieldset:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .message { min-height: 3.2em; max-width: 26rem; margin: 0.75rem auto 0.25rem; }
+  figcaption { max-width: 26rem; margin-inline: auto; color: var(--muted); font-size: 0.875rem; }
+
+  @media (min-width: 53rem) {
+    /* The figure stays on screen while the text scrolls, so it must fit in the window. */
+    .panel { width: fit-content; }
+    .panel > svg { width: auto; max-width: 100%; height: max(28rem, 100svh - 24rem); max-height: 29rem; }
+  }
+</style>

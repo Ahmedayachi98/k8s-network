@@ -5,12 +5,12 @@
 
 <p class="look needs-js">
   <strong class="wide">Look at the picture:</strong>
-  <a class="narrow" href="#service-diagram" data-to-picture><span aria-hidden="true">↑ </span>Look at the picture:</a>
+  <a class="narrow" href="#picture" data-to-picture><span aria-hidden="true">↑ </span>Look at the picture:</a>
   <slot />
 </p>
 
 <script>
-  const picture = document.querySelector<HTMLElement>('#service-diagram');
+  const picture = document.querySelector<HTMLElement>('#picture figure');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   for (const link of document.querySelectorAll('[data-to-picture]')) {

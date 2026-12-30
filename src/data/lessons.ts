@@ -32,7 +32,7 @@ export const parts: Part[] = [
 
 export const lessons: Lesson[] = [
   {
-    number: 1, part: 1, status: 'coming soon', slug: 'how-pods-communicate', district: 'pods',
+    number: 1, part: 1, status: 'open', slug: 'how-pods-communicate', district: 'pods',
     title: 'How Pods Communicate',
     summary: 'Every Pod has its own IP and can reach Pods on other nodes.',
   },
