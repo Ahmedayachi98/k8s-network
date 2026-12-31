@@ -1,6 +1,8 @@
-# Kubernetes Networking for Beginners
+# Kubernetes Networking Deep Dive
 
-**Follow the packet.** 12 free lessons on Kubernetes networking, with drawings that move and commands that you can try.
+**Follow the packet.** 12 visual lessons, from your first Pod to Gateway API, Cilium and eBPF. Start from zero, and go deeper one step at a time.
+
+The course is free, with drawings that move and commands that you can try.
 
 **Start here: https://ahmedayachi98.github.io/k8s-network/**
 

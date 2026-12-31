@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import { courseName } from '../data/site';
 import { withBase } from '../data/url';
 ---
 
-<Base title="Page not found | Kubernetes Networking for Beginners" description="This station does not exist. Go back to the map." notFound>
+<Base title={`Page not found | ${courseName}`} description="This station does not exist. Go back to the map." notFound>
   <div class="lost">
     <svg class="netmap" viewBox="0 0 560 130" aria-hidden="true">
       <path class="edge" d="M40 95H150L210 35H330" /><path class="line" d="M40 95H150L210 35H330" />

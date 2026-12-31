@@ -11,13 +11,15 @@ const home = new URL(withBase(), Astro.site).href;
 </span>
 
 <script>
+  import { homeTitle } from '../data/site';
+
   const button = document.querySelector<HTMLButtonElement>('[data-share]');
   const status = document.querySelector<HTMLElement>('[data-share-status]');
   button?.addEventListener('click', async () => {
     const url = button.dataset.share!;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Kubernetes Networking for Beginners', url });
+        await navigator.share({ title: homeTitle, url });
         return;
       } catch (error) {
         // The visitor closed the menu: that is an answer too.

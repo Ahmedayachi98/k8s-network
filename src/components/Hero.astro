@@ -2,6 +2,7 @@
 import CityMap from './city/CityMap.astro';
 import { ips } from './city/layouts';
 import { lessonPath, lessons } from '../data/lessons';
+import { courseDescription } from '../data/site';
 import { withBase } from '../data/url';
 
 const first = lessons.find((lesson) => lesson.status === 'open');
@@ -10,7 +11,7 @@ const first = lessons.find((lesson) => lesson.status === 'open');
 <section class="hero" id="hero" aria-labelledby="hero-title">
   <div class="intro">
     <h1 id="hero-title">Follow the packet.</h1>
-    <p>See how traffic finds its way through a Kubernetes network.</p>
+    <p>{courseDescription}</p>
     {first && <a class="button primary" href={withBase(lessonPath(first))}>Start: {first.title}</a>}
   </div>
 
