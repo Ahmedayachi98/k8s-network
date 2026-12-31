@@ -3,8 +3,11 @@ import Lesson from '../../layouts/Lesson.astro';
 import CniDiagram from '../../components/CniDiagram.astro';
 import Command from '../../components/Command.astro';
 import LookAtPicture from '../../components/LookAtPicture.astro';
+import Needs from '../../components/Needs.astro';
 import NextLesson from '../../components/NextLesson.astro';
+import Tested from '../../components/Tested.astro';
 import { commands } from '../../data/cni-commands';
+import { tested } from '../../data/observe';
 
 const docs = 'https://kubernetes.io/docs';
 const spec = 'https://www.cni.dev/docs/spec/';
@@ -139,14 +142,7 @@ const flannel = 'https://github.com/flannel-io/flannel/blob/master';
 
   <section id="step-8">
     <h2 tabindex="-1">Try it yourself</h2>
-    <div class="warning">
-      <h3>Only on a local practice cluster</h3>
-      <p>
-        You need Docker, <a href={`${docs}/tasks/tools/#kind`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
-      </p>
-      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
-      <Command code={commands.before} />
-    </div>
+    <Needs memory="2 GB" measured="about 0.6 GB" />
     <ol>
       <li>
         <a href={`${kind}/quick-start/#creating-a-cluster`}>Create a practice cluster</a>. It has one node.
@@ -197,6 +193,8 @@ const flannel = 'https://github.com/flannel-io/flannel/blob/master';
         <Command code={commands.goBack} />
       </li>
     </ol>
+    <Tested tools={['agnhost 2.68.0']} date={tested} />
+
     <h3>Summary</h3>
     <ol>
       <li>The runtime creates the room: the Pod's network namespace.</li>

@@ -19,10 +19,10 @@ const { legend, options, name = 'mode', wrap = false } = Astro.props;
 </fieldset>
 
 <style>
-  fieldset { display: flex; flex: 1 0 auto; margin: 0; padding: 0; border: 3px solid var(--ink); border-radius: 2rem; overflow: hidden; }
-  label { position: relative; flex: 1 0 auto; display: grid; cursor: pointer; }
+  fieldset { display: flex; flex: 1 1 auto; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 3px solid var(--ink); border-radius: 2rem; overflow: hidden; }
+  label { position: relative; flex: 1 1 auto; min-width: 0; display: grid; cursor: pointer; }
   input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  label span { display: grid; place-items: center; min-height: 2.85rem; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+  label span { display: grid; place-items: center; min-height: 2.85rem; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; text-align: center; }
   input:checked + span { background: var(--ink); color: var(--bg); }
   .wrap { flex: 1 0 100%; flex-wrap: wrap; border-radius: 1.4rem; }
   .wrap label span { min-height: 2.6rem; padding-inline: 0.4rem; font-size: 0.875rem; }

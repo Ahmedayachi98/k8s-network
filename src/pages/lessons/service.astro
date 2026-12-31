@@ -2,13 +2,19 @@
 import Lesson from '../../layouts/Lesson.astro';
 import Command from '../../components/Command.astro';
 import LookAtPicture from '../../components/LookAtPicture.astro';
+import Needs from '../../components/Needs.astro';
 import NextLesson from '../../components/NextLesson.astro';
 import ServiceDiagram from '../../components/ServiceDiagram.astro';
+import Tested from '../../components/Tested.astro';
+import { versions } from '../../data/entrance';
+import { tested } from '../../data/observe';
+import { commands } from '../../data/service-commands';
 
 const docs = 'https://kubernetes.io/docs';
 const service = `${docs}/concepts/services-networking/service/`;
 const slices = `${docs}/concepts/services-networking/endpoint-slices/`;
 const kubectl = `${docs}/reference/kubectl/generated`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
 ---
 
 <Lesson
@@ -73,48 +79,71 @@ const kubectl = `${docs}/reference/kubectl/generated`;
 
   <section id="step-4">
     <h2 tabindex="-1">Try it yourself</h2>
-    <div class="warning">
-      <h3>First, check your cluster</h3>
-      <p>
-        Use a local practice cluster, never a work cluster. <a href={`${docs}/tasks/tools/#kind`}>kind</a> and
-        <a href={`${docs}/tasks/tools/#minikube`}>minikube</a> can run one on your computer.
-      </p>
-      <p><a href={`${kubectl}/kubectl_config/kubectl_config_current-context/`}>This command shows which cluster setup kubectl uses now</a>:</p>
-      <Command code="kubectl config current-context" />
-      <p>
-        The name is often <code>kind-kind</code> or <code>minikube</code>. If you see another name and you are not sure what it is, stop here.
-      </p>
-    </div>
-
+    <Needs memory="2 GB" measured="about 0.7 GB" />
     <ol>
       <li>
+        <a href={`${kind}/quick-start/#creating-a-cluster`}>Create a practice cluster</a>. It has one node.
+        <Command code={commands.create} />
+      </li>
+      <li>
+        <a href={`${kubectl}/kubectl_config/kubectl_config_current-context/`}>Check which cluster kubectl uses now</a>.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
         <a href={`${kubectl}/kubectl_create/kubectl_create_deployment/`}>Create a Deployment</a> with 3 replicas, which means 3 Pods. Then wait until they are ready.
-        <Command code={'kubectl create deployment web --image=nginx:stable --replicas=3\nkubectl rollout status deployment/web'} />
+        <Command code={commands.deployment} />
       </li>
       <li>
         Put a Service in front of it. <a href={`${kubectl}/kubectl_expose/`}><code>expose</code> uses the Deployment's selector for the new Service</a>.
-        <Command code={'kubectl expose deployment web --port=80\nkubectl get service web'} />
+        <Command code={commands.service} />
         Look at <code>CLUSTER-IP</code>. This is the stable IP.
       </li>
       <li>
         List the Pods and the EndpointSlices. <a href={`${slices}#ownership`}>The label <code>kubernetes.io/service-name</code> shows which Service a slice belongs to</a>.
-        <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web'} />
+        <Command code={commands.lists} />
         The same 3 Pod IPs are in both lists.
       </li>
       <li>
+        Create a client Pod, and send a request to the Service. The client knows only the name <code>web</code>.
+        <Command code={commands.client} />
+        <Command code={commands.request} />
+        <code>Hostname</code> is the name of the Pod that answered. Send the request again: another Pod may answer.
+      </li>
+      <li>
         <a href={`${kubectl}/kubectl_delete/`}>Delete one Pod</a>. Copy a name from your list and use it in place of <code>POD_NAME</code>.
-        <Command code="kubectl delete pod POD_NAME" />
+        <Command code={commands.remove} />
       </li>
       <li>
         Look again.
-        <Command code={'kubectl get pods -l app=web -o wide\nkubectl get endpointslices -l kubernetes.io/service-name=web\nkubectl get service web'} />
+        <Command code={commands.again} />
         One Pod has a new name and a new IP. The EndpointSlice has the new IP too. The Service still has the same <code>CLUSTER-IP</code>.
       </li>
       <li>
-        Clean up when you are done.
-        <Command code="kubectl delete service,deployment web" />
+        The client uses the same name as before.
+        <Command code={commands.requestAgain} />
+        It still works. The client did not notice the change.
       </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested tools={[`whoami ${versions.whoami}`, 'agnhost 2.68.0']} date={tested} />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>Pods come and go, and their IPs change.</li>
+      <li>A Service has one stable IP and one name. Clients use only the Service.</li>
+      <li>Labels say which Pods belong to it. Normally, only ready Pods get traffic.</li>
     </ol>
     <NextLesson after={3} />
   </section>
 </Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+</style>

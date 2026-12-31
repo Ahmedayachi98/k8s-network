@@ -1,5 +1,5 @@
 ---
-import { lessonPath, lessons, parts } from '../data/lessons';
+import { parts } from '../data/lessons';
 import { repository, withBase } from '../data/url';
 ---
 
@@ -14,7 +14,6 @@ import { repository, withBase } from '../data/url';
       <h2>Course</h2>
       <ul>
         {parts.map(({ number, title }) => <li><a href={`${withBase()}#part-${number}`}>Part {number}: {title}</a></li>)}
-        {lessons.filter((lesson) => lesson.status === 'open').map((lesson) => <li><a href={withBase(lessonPath(lesson))}>{lesson.title}</a></li>)}
       </ul>
     </nav>
 
