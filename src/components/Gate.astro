@@ -1,0 +1,35 @@
+---
+/** A ticket gate on a vertical road. Each state has an icon and a word, so it never depends on colour alone. */
+interface Props {
+  x: number;
+  y: number;
+  name: 'exit gate' | 'entry gate';
+  /** "when" names the moments that show this state. */
+  states: { when: string; open: boolean; text: string }[];
+  /** Lights up with this part of the drawing. */
+  part?: string;
+}
+const { x, y, name, states, part } = Astro.props;
+---
+
+<g transform={`translate(${x} ${y})`} data-part={part}>
+  <circle class="post" cx="-15" r="4.500" /><circle class="post" cx="15" r="4.500" />
+  <text class="gate-name" x="26" y="-5">{name}</text>
+  {states.map(({ when, open, text }) => (
+    <g data-when={when}>
+      <path class:list={['bar', { open }]} d={open ? 'M-15 0L-9 -13M15 0L9 -13' : 'M-15 0H15'} />
+      <circle class={open ? 'yes' : 'no'} cx="33" cy="10" r="8" />
+      <path class="mark" d={open ? 'M29 10l3 3 5-6' : 'M30 7l6 6m0-6l-6 6'} />
+      <text class="gate-state" x="46" y="14.500">{text}</text>
+    </g>
+  ))}
+</g>
+
+<style>
+  .post { fill: var(--ink); }
+  .bar { fill: none; stroke: var(--stop); stroke-width: 7; stroke-linecap: round; }
+  .bar.open { stroke: var(--line-green); stroke-width: 5; }
+  .gate-name { fill: var(--muted); font-size: 12.5px; }
+  .gate-state { font-weight: 700; }
+  .mark { stroke-width: 2.5; }
+</style>

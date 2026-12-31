@@ -1,0 +1,32 @@
+---
+/** The start of a "Try it": the rules for a safe practice cluster, and the free memory that it needs. */
+import Command from './Command.astro';
+import { start } from '../data/observe';
+
+interface Props {
+  /** From our own measurement. */
+  memory: string;
+  measured: string;
+}
+const { memory, measured } = Astro.props;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<div class="warning">
+  <h3>Only on a local practice cluster</h3>
+  <p>
+    You need Docker, <a href={`${kind}/quick-start/`}>kind</a> and <a href="https://kubernetes.io/docs/tasks/tools/#kubectl">kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
+  </p>
+  <p>
+    <strong>Free memory: about {memory}.</strong> In our test, the cluster used {measured}. Delete your other practice clusters first.
+  </p>
+  <p>
+    If you see “too many open files”, read <a href={`${kind}/known-issues/#pod-errors-due-to-too-many-open-files`}>the kind page about this error</a>.
+  </p>
+  <p>Now note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
+  <Command code={start.before} />
+</div>
+
+<style>
+  .warning { margin-bottom: 1rem; }
+</style>

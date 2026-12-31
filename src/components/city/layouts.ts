@@ -6,7 +6,9 @@
 import type { Box, LineColour, Station as MapStation } from '../map/station';
 import { join, roundedBox as box } from '../map/station';
 
-export type District = 'pods' | 'service' | 'dns' | 'types' | 'gateway' | 'policy';
+export type District = 'pods' | 'service' | 'dns' | 'types' | 'gateway' | 'policy' | 'cilium' | 'hubble' | 'path';
+/** These lessons are about the whole city. They have only a number, no plate of their own. */
+export type NumberOnly = 'cilium' | 'hubble' | 'path';
 
 export interface Track {
   d: string;
@@ -28,7 +30,7 @@ export interface CityLayout {
   cluster: string;
   clusterLabel: [number, number];
   nodes: { d: string; name: string; label: [number, number] }[];
-  plates: { district: Exclude<District, 'pods'>; box: Box }[];
+  plates: { district: Exclude<District, 'pods' | NumberOnly>; box: Box }[];
   /** Where each district shows its lesson number. */
   badges: Record<District, [x: number, y: number]>;
   tracks: Track[];
@@ -130,7 +132,7 @@ const wide: CityLayout = {
     { district: 'gateway', box: [120, 166, 90, 84] },
     { district: 'policy', box: [604, 424, 164, 66] },
   ],
-  badges: { pods: [414, 34], service: [340, 242], dns: [870, 132], types: [874, 338], gateway: [204, 242], policy: [768, 490] },
+  badges: { pods: [414, 34], service: [340, 242], dns: [870, 132], types: [874, 338], gateway: [204, 242], policy: [768, 490], cilium: [414, 364], hubble: [700, 26], path: [660, 654] },
   ...build({
     internet: 'M52 520V333L165 220',
     gateway: 'M165 220H290',
@@ -175,7 +177,7 @@ const medium: CityLayout = {
     { district: 'gateway', box: [134, 34, 96, 80] },
     { district: 'policy', box: [344, 570, 106, 94] },
   ],
-  badges: { pods: [30, 150], service: [428, 84], dns: [106, 434], types: [318, 470], gateway: [142, 42], policy: [436, 664] },
+  badges: { pods: [30, 150], service: [428, 84], dns: [106, 434], types: [318, 470], gateway: [142, 42], policy: [436, 664], cilium: [354, 150], hubble: [470, 26], path: [26, 690] },
   ...build({
     internet: 'M52 60H182',
     gateway: 'M182 60H310',
@@ -220,7 +222,7 @@ const phone: CityLayout = {
     { district: 'gateway', box: [86, 86, 118, 48] },
     { district: 'policy', box: [124, 562, 160, 76] },
   ],
-  badges: { pods: [28, 257], service: [208, 154], dns: [345, 196], types: [228, 434], gateway: [208, 91], policy: [130, 570] },
+  badges: { pods: [28, 257], service: [208, 154], dns: [345, 196], types: [228, 434], gateway: [208, 91], policy: [130, 570], cilium: [260, 257], hubble: [24, 98], path: [24, 132] },
   ...build({
     internet: 'M180 34V110',
     gateway: 'M180 110V180',
