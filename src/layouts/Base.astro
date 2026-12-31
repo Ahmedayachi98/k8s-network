@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/map.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import { courseName } from '../data/site';
 import { withBase } from '../data/url';
 
 interface Props {
@@ -18,7 +19,7 @@ const canonical = new URL(notFound ? withBase('404.html') : Astro.url.pathname, 
 /** The picture that other sites show beside a link. It needs an absolute address. */
 const preview = {
   image: new URL(withBase('preview.png'), Astro.site).href,
-  alt: 'Follow the packet. 12 free lessons on Kubernetes networking. A small cluster, drawn as a metro map.',
+  alt: `${courseName}. Follow the packet. 12 free lessons on Kubernetes networking. A small cluster, drawn as a metro map.`,
 };
 ---
 
@@ -31,7 +32,7 @@ const preview = {
     <meta name="description" content={description} />
     {notFound ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Kubernetes Networking for Beginners" />
+    <meta property="og:site_name" content={courseName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />

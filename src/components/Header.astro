@@ -10,7 +10,7 @@ import { repository, withBase } from '../data/url';
       <path d="M19 18H39"></path>
       <circle cx="5" cy="26" r="3.500"></circle><circle cx="39" cy="9" r="3.500"></circle><circle cx="39" cy="18" r="3.500"></circle>
     </svg>
-    <span>Kubernetes <span>Networking</span></span>
+    <span>Kubernetes <span>Networking</span> <span class="more">Deep Dive</span></span>
   </a>
   <nav aria-label="Main">
     <a href={`${withBase()}#course`}>Course</a>
@@ -49,6 +49,8 @@ import { repository, withBase } from '../data/url';
   .wrap { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; height: var(--header); }
   .brand { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--ink); font-weight: 700; line-height: 1.1; text-decoration: none; }
   .brand > span > span { display: block; }
+  /* The full name does not fit on a phone. */
+  .brand > span > .more { display: none; }
   .brand svg { flex: none; width: 36px; fill: none; stroke: var(--line-blue); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .brand path + path { stroke: var(--line-green); }
   .brand circle { fill: var(--bg); stroke: var(--ink); stroke-width: 3; }
@@ -70,7 +72,7 @@ import { repository, withBase } from '../data/url';
     .brand svg { display: none; }
   }
   @media (min-width: 40rem) {
-    .brand > span > span { display: inline; }
+    .brand > span > span, .brand > span > .more { display: inline; }
     .brand { gap: 0.75rem; font-size: 1.1rem; }
     .brand svg { width: 44px; }
     nav { gap: 0.75rem; }

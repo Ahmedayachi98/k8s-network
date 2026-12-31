@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import { courseName } from '../data/site';
 import { withBase } from '../data/url';
 
 /** Every lesson: a picture beside numbered steps. Put the picture in the slot "picture", and one <section id="step-N"> per step. */
@@ -15,7 +16,7 @@ interface Props {
 const { title, description, steps, pictureFirst = false, widePicture = false } = Astro.props;
 ---
 
-<Base title={`${title} | Kubernetes Networking for Beginners`} description={description}>
+<Base title={`${title} | ${courseName}`} description={description}>
   <div class="lesson-page">
     <nav aria-label="Course"><a href={`${withBase()}#course`}>All lessons</a></nav>
     <h1>{title}</h1>

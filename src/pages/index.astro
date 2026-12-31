@@ -1,13 +1,14 @@
 ---
 import Course from '../components/Course.astro';
 import Hero from '../components/Hero.astro';
+import { courseDescription, homeTitle } from '../data/site';
 import Base from '../layouts/Base.astro';
 ---
 
 <Base
   fullWidth
-  title="Kubernetes Networking for Beginners"
-  description="Learn how traffic finds its way in Kubernetes, one small idea at a time."
+  title={homeTitle}
+  description={courseDescription}
 >
   <Hero />
   <Course />
