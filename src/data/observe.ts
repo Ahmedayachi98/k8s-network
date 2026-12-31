@@ -1,6 +1,6 @@
 import { cluster } from './entrance';
 
-/** Shared by the commands of lessons 9 to 12: the same Pods, the same checks, the same clean up. */
+/** Shared by the commands of lessons 3 and 9 to 12: the same Pods, the same checks, the same clean up. */
 export const agnhost = 'registry.k8s.io/e2e-test-images/agnhost:2.68.0';
 export const tested = '31 December 2026';
 

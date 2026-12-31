@@ -1,10 +1,13 @@
 ---
 import Lesson from '../../layouts/Lesson.astro';
 import Command from '../../components/Command.astro';
+import Needs from '../../components/Needs.astro';
 import NextLesson from '../../components/NextLesson.astro';
 import LookAtPicture from '../../components/LookAtPicture.astro';
 import PodsDiagram from '../../components/PodsDiagram.astro';
+import Tested from '../../components/Tested.astro';
 import { commands } from '../../data/pods-commands';
+import { tested } from '../../data/observe';
 
 const docs = 'https://kubernetes.io/docs';
 const model = `${docs}/concepts/services-networking/#the-kubernetes-network-model`;
@@ -80,14 +83,7 @@ const kind = 'https://kind.sigs.k8s.io/docs/user';
 
   <section id="step-5">
     <h2 tabindex="-1">Try it yourself</h2>
-    <div class="warning">
-      <h3>Only on a local practice cluster</h3>
-      <p>
-        You need Docker, <a href={`${docs}/tasks/tools/#kind`}>kind</a> and <a href={`${docs}/tasks/tools/#kubectl`}>kubectl</a>, and a Linux or macOS terminal. Never use a work cluster.
-      </p>
-      <p>First, note your current context. You may want to go back to it at the end. If kubectl says it is not set, that is fine.</p>
-      <Command code={commands.before} />
-    </div>
+    <Needs memory="3 GB" measured="about 1.1 GB" />
 
     <ol>
       <li>
@@ -140,6 +136,8 @@ const kind = 'https://kind.sigs.k8s.io/docs/user';
       <strong>No bridge here?</strong> Your practice cluster may not have a virtual bridge, because it depends on the CNI plugin.
       <a href="https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/README.md">kind's own plugin uses <code>ptp</code></a>: a separate link from each Pod to the node, without a bridge. Between nodes, it uses direct routing.
     </p>
+
+    <Tested tools={['agnhost 2.68.0']} date={tested} />
 
     <h3>Summary</h3>
     <div class="table" tabindex="0" role="region" aria-label="Summary table">
