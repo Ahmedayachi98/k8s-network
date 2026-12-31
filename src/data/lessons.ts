@@ -82,7 +82,7 @@ export const lessons: Lesson[] = [
     summary: 'Cilium uses eBPF to handle packets inside the Linux kernel.',
   },
   {
-    number: 11, part: 4, status: 'coming soon', slug: 'hubble', district: 'hubble',
+    number: 11, part: 4, status: 'open', slug: 'hubble', district: 'hubble',
     title: 'Hubble: See Your Traffic',
     summary: 'See which Pods talk to each other, and which packets are dropped.',
   },

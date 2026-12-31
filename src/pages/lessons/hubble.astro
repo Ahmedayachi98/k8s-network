@@ -1,0 +1,171 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import FlowLine from '../../components/FlowLine.astro';
+import HubbleDiagram from '../../components/HubbleDiagram.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import Needs from '../../components/Needs.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import Tested from '../../components/Tested.astro';
+import { flowParts } from '../../data/flow';
+import { cilium, tested } from '../../data/observe';
+import { commands } from '../../data/hubble-commands';
+import { withBase } from '../../data/url';
+
+const project = 'https://docs.cilium.io/en/stable';
+const hubble = `${project}/observability/hubble`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Hubble: See Your Traffic"
+  description="Turn on the light: see which Pods talk to each other, and find a blocked packet and its reason."
+  steps={7}
+  pictureFirst
+>
+  <HubbleDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">The problem: you see nothing</h2>
+    <p>A request fails. You get only one word: <code>timeout</code>.</p>
+    <p>Where did the packet stop? Did it leave the Pod? Did a policy block it? A blocked packet leaves no message for the sender. It is like a city in the dark.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">Hubble turns on the light</h2>
+    <p>
+      <a href={`${project}/overview/intro/#what-is-hubble`}>Hubble is a part of Cilium that shows your traffic</a>. It shows <strong>flows</strong>. One flow line tells you:
+    </p>
+    <ul>
+      <li><strong>who</strong> sends, and <strong>to whom</strong></li>
+      <li>which <strong>port</strong></li>
+      <li>the result: <strong>forwarded</strong> (it may go on) or <strong>dropped</strong> (it stops here)</li>
+    </ul>
+    <p>You do not change your apps. The eBPF programs of <a href={withBase('lessons/cilium-ebpf/')}>lesson 10</a> already see every packet, and Hubble reads what they report.</p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">The parts of Hubble</h2>
+    <dl>
+      <div><dt>Hubble in the agent</dt><dd><a href={`${project}/overview/component-overview/#hubble`}>It runs inside the Cilium agent, on each node</a>. It knows only the flows of its own node.</dd></div>
+      <div><dt>Hubble Relay</dt><dd>It asks all nodes and gives you one answer for the whole cluster.</dd></div>
+      <div><dt>CLI</dt><dd>The command <code>hubble</code>: text in a terminal.</dd></div>
+      <div><dt>UI</dt><dd><a href={`${hubble}/hubble-ui/`}>A map in your browser</a>, with your apps and the lines between them.</dd></div>
+    </dl>
+    <p>The command <code>hubble</code> is also inside the agent Pod. We will use it there, so you do not need to install it.</p>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Read one flow line</h2>
+    <p>This is a real line from our test. It looks long, but it has only {flowParts.length} parts.</p>
+    <FlowLine />
+    <LookAtPicture>choose one part with the buttons, or with the arrow keys. The picture explains it.</LookAtPicture>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Find a blocked packet</h2>
+    <p>
+      A policy from <a href={withBase('lessons/network-policy/')}>lesson 9</a> allows only web to enter db. Now <code>test</code> tries it, and gets a timeout.
+    </p>
+    <p>With Hubble, you ask: show me only the flows with the result <code>DROPPED</code>. Then you see it at once:</p>
+    <ul>
+      <li>who: <code>test</code> → <code>db</code></li>
+      <li>the result: <code>DROPPED</code></li>
+      <li>the reason: <code>Policy denied</code></li>
+    </ul>
+    <p>So it is not the app, not DNS and not the Service. No rule allows this connection.</p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">The limits</h2>
+    <ul>
+      <li><strong>It needs Cilium.</strong> With another CNI plugin, you use other tools.</li>
+      <li>
+        <strong>It is not a full history.</strong> Hubble keeps recent flows in memory. <a href={`${project}/cmdref/cilium-agent/`}>The default is 4,095 events for each node</a>. Then new ones replace old ones.
+      </li>
+      <li>
+        <strong>HTTP details need extra setup.</strong> <a href={`${project}/observability/visibility/`}>By default, you see IPs and ports</a>. To see <code>GET /products</code>, you need an HTTP rule, as in lesson 10. Be careful: such a rule also blocks what it does not allow.
+      </li>
+    </ul>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>You will turn Hubble on, create some traffic, and find a dropped packet.</p>
+    <Needs memory="4 GB" measured="about 1.7 GB" />
+    <p>
+      You also need the <code>cilium</code> command from lesson 10. <a href={`${project}/gettingstarted/k8s-install-default/#install-the-cilium-cli`}>The official page shows how to install it</a>.
+    </p>
+    <ol>
+      <li>Create a cluster without the default CNI plugin. One node is enough here.<Command code={commands.create} /></li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+      </li>
+      <li>Install Cilium, and wait. This can take some minutes.<Command code={commands.install} /><p class="after">If <code>cilium status --wait</code> stops after 5 minutes, your connection may be slow. Run it again.</p></li>
+      <li>
+        Turn on Hubble Relay and the UI. <a href={`${hubble}/setup/`}>Hubble in the agent is already on</a>.
+        <Command code={commands.enable} />
+      </li>
+      <li>Create the Pods, as in lesson 9.<Command code={commands.pods} /></li>
+      <li>Only web may enter db.<Command code={commands.rule} /></li>
+      <li>
+        Create traffic. web gets an answer, and test gets a timeout.
+        <Command code={commands.traffic} />
+      </li>
+      <li>
+        Now look at the flows to db.
+        <Command code={commands.flows} />
+        <p class="after">
+          This runs the <code>hubble</code> command inside one Cilium agent Pod. <strong>It shows only the flows of the node of this agent.</strong> Your cluster has one node, so you see everything. With more nodes, choose the agent on the right node, or use Hubble Relay with <a href={`${hubble}/setup/#install-the-hubble-client`}>the hubble command on your computer</a>.
+        </p>
+      </li>
+      <li>
+        Show only the dropped packets.
+        <Command code={commands.dropped} />
+        In our test, one line was:
+        <FlowLine dropped />
+        <p class="after">You found it: test → db, dropped, and the reason. Some lines say <code>policy-verdict</code>. They show what the policy decided for the same packet. And you see more than one try, because the sender repeats its first packet.</p>
+      </li>
+      <li>
+        <strong>The UI:</strong> open it only on your own computer. This command keeps running.
+        <Command code={commands.ui} />
+        Open <code>http://localhost:12000</code> and choose the namespace <code>default</code>. Now create traffic again, in a second terminal. Then stop the first command with <kbd>Ctrl</kbd> + <kbd>C</kbd>.
+        <p class="after">
+          Why not <code>cilium hubble ui</code>? <a href={`${hubble}/hubble-ui/`}>It is shorter, but it can open the port for other computers in your network too</a>. The address <code>127.0.0.1</code> means: only this computer.
+        </p>
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+      <li>
+        Remove the <code>cilium</code> command, if you do not need it any more. If you put it in another folder, use that folder.
+        <Command code="sudo rm /usr/local/bin/cilium" />
+      </li>
+    </ol>
+    <Tested tools={[`Cilium and Hubble ${cilium.version}`, `cilium CLI ${cilium.cli}`, 'agnhost 2.68.0']} kubernetes={cilium.kubernetes} date={tested} />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>Hubble shows flows: who, to whom, which port, and forwarded or dropped.</li>
+      <li>For a dropped packet, it also tells you the reason.</li>
+      <li>It needs Cilium, and it shows recent flows, not a full history.</li>
+    </ol>
+    <NextLesson after={11} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .after { margin: 0.75rem 0 0; }
+</style>

@@ -5,11 +5,13 @@ interface Props {
   options: { value: string; label: string }[];
   /** Needed only when a drawing has several switches. */
   name?: string;
+  /** For many short choices: they can use several rows. */
+  wrap?: boolean;
 }
-const { legend, options, name = 'mode' } = Astro.props;
+const { legend, options, name = 'mode', wrap = false } = Astro.props;
 ---
 
-<fieldset data-modes={name} hidden>
+<fieldset class:list={{ wrap }} data-modes={name} hidden>
   <legend class="visually-hidden">{legend}</legend>
   {options.map(({ value, label }, i) => (
     <label><input type="radio" name={name} value={value} checked={i === 0} /><span>{label}</span></label>
@@ -22,5 +24,7 @@ const { legend, options, name = 'mode' } = Astro.props;
   input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   label span { display: grid; place-items: center; min-height: 2.85rem; padding: 0.25rem 0.7rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
   input:checked + span { background: var(--ink); color: var(--bg); }
+  .wrap { flex: 1 0 100%; flex-wrap: wrap; border-radius: 1.4rem; }
+  .wrap label span { min-height: 2.6rem; padding-inline: 0.4rem; font-size: 0.875rem; }
   fieldset:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 </style>

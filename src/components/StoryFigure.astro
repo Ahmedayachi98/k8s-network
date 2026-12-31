@@ -10,7 +10,7 @@ interface Props {
   description: string;
   status: string;
   /** The switches of the drawing. Each step shows at most one. */
-  switches: { legend: string; options: { value: string; label: string }[]; name?: string }[];
+  switches: { legend: string; options: { value: string; label: string }[]; name?: string; wrap?: boolean }[];
   /** One sentence beside the drawing, in one step only. */
   note?: { text: string; step: number };
   /** One legend for each scene. A key can name several scenes. The first one is on at the start. */

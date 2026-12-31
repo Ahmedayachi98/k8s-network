@@ -1,0 +1,22 @@
+---
+import { droppedLine, flowParts } from '../data/flow';
+
+/** One line of "hubble observe", with a colour for each part. The words below the picture say the same, so colour is only a help. */
+interface Props {
+  dropped?: boolean;
+}
+const parts = Astro.props.dropped ? droppedLine : flowParts.map(({ value, colour }) => ({ value, colour }));
+---
+
+<p class="flow"><code>{parts.map(({ value, colour }) => <><span class={colour}>{value}</span>{' '}</>)}</code></p>
+
+<style>
+  .flow { max-width: 38rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); line-height: 2.1; }
+  span { display: inline-block; line-height: 1.4; margin-bottom: 0.35rem; padding: 0.1rem 0; border-bottom: 4px solid var(--c); }
+  .plain { --c: var(--muted); }
+  .blue { --c: var(--line-blue); }
+  .green { --c: var(--line-green); }
+  .violet { --c: var(--line-violet); }
+  .pink { --c: var(--line-pink); }
+  .red { --c: var(--stop); }
+</style>
