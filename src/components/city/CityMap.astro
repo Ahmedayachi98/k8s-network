@@ -5,7 +5,8 @@ import CityBackground from '../map/CityBackground.astro';
 import Station from '../map/Station.astro';
 import { lessonOf } from '../../data/lessons';
 
-const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy'];
+const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy', 'cilium', 'hubble', 'path'];
+const numberOnly: District[] = ['cilium', 'hubble', 'path'];
 ---
 
 <div class="map netmap" data-map>
@@ -90,7 +91,9 @@ const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy
           <g>
             {order.map((district) => (
               <g class="hit" data-hit={district} role="button" tabindex="0" aria-pressed="false" aria-label={`Show on the map: lesson ${lessonOf(district).number}, ${lessonOf(district).title}`}>
-                {district === 'pods'
+                {numberOnly.includes(district)
+                  ? <circle cx={map.badges[district][0]} cy={map.badges[district][1]} r="17" />
+                  : district === 'pods'
                   ? map.nodes.map((node) => <path d={node.d} />)
                   : map.plates.filter((plate) => plate.district === district).map(({ box: [x, y, width, height] }) => (
                       <rect x={x} y={y} width={width} height={height} rx="14" />
@@ -146,9 +149,9 @@ const order: District[] = ['pods', 'service', 'dns', 'types', 'gateway', 'policy
   .badge.open text { fill: var(--bg); }
 
   .hit { cursor: pointer; pointer-events: all; }
-  .hit rect, .hit path { fill: transparent; stroke: transparent; stroke-width: 2.500; }
+  .hit rect, .hit path, .hit circle { fill: transparent; stroke: transparent; stroke-width: 2.500; }
   .hit:focus { outline: none; }
-  .hit:focus-visible rect, .hit:focus-visible path { stroke: var(--accent); }
+  .hit:focus-visible rect, .hit:focus-visible path, .hit:focus-visible circle { stroke: var(--accent); }
 
   [data-in] { transition: opacity 0.25s; }
   .map[data-lit] [data-in]:not(:global(.lit)) { opacity: 0.16; }

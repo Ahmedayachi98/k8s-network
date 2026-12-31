@@ -72,22 +72,22 @@ export const lessons: Lesson[] = [
     summary: 'Use HTTPS, change requests, and test a new version with a little traffic.',
   },
   {
-    number: 9, part: 4, status: 'coming soon', slug: 'network-policy', district: 'policy',
+    number: 9, part: 4, status: 'open', slug: 'network-policy', district: 'policy',
     title: 'NetworkPolicy: Who Can Talk to Whom?',
     summary: 'Rules choose which connections to and from a Pod are allowed.',
   },
   {
-    number: 10, part: 4, status: 'coming soon', slug: 'cilium-ebpf',
+    number: 10, part: 4, status: 'open', slug: 'cilium-ebpf', district: 'cilium',
     title: 'Cilium and eBPF: Networking in the Kernel',
     summary: 'Cilium uses eBPF to handle packets inside the Linux kernel.',
   },
   {
-    number: 11, part: 4, status: 'coming soon', slug: 'hubble',
+    number: 11, part: 4, status: 'open', slug: 'hubble', district: 'hubble',
     title: 'Hubble: See Your Traffic',
     summary: 'See which Pods talk to each other, and which packets are dropped.',
   },
   {
-    number: 12, part: 4, status: 'coming soon', slug: 'troubleshooting',
+    number: 12, part: 4, status: 'open', slug: 'troubleshooting', district: 'path',
     title: 'Troubleshooting: Where Did My Packet Stop?',
     summary: 'Check the path step by step until you find the problem.',
   },

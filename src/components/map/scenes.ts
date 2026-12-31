@@ -2,7 +2,7 @@
  * Small maps for the lesson cards, plus the diagram on the Service lesson page.
  * Every line uses only horizontal, vertical and 45 degree segments.
  */
-import type { District } from '../city/layouts';
+import type { District, NumberOnly } from '../city/layouts';
 import { ips } from '../city/layouts';
 import type { Box, LineColour, Station } from './station';
 import { join, roundedBox as box } from './station';
@@ -204,4 +204,4 @@ export const serviceTall: Scene = {
   ],
 };
 
-export const cardScenes: Record<Exclude<District, 'service'>, Scene> = { pods, dns, types, gateway, policy };
+export const cardScenes: Record<Exclude<District, 'service' | NumberOnly>, Scene> = { pods, dns, types, gateway, policy };

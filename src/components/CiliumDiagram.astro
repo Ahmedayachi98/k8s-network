@@ -1,0 +1,154 @@
+---
+import Card from './Card.astro';
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+
+const road = 'M70 120V390L90 410H290L310 390V120';
+const viaEnvoy = 'M70 120V390L90 410H160L174 396V226H206V396L220 410H290L310 390V120';
+const trips = {
+  road,
+  load: 'M190 96V200L90 300H76',
+  'load-right': 'M190 96V200L290 300H304',
+  envoy: viaEnvoy,
+  denied: 'M70 120V390L90 410H160L174 396V226',
+  refuse: 'M174 226V396L160 410H90L70 390V120',
+};
+const programs = [{ x: 70, y: 316 }, { x: 310, y: 316 }];
+const wins = ['rules that follow labels', 'rules for HTTP requests', 'traffic you can see: Hubble', 'can replace kube-proxy'];
+const costs = ['more to learn', 'more Pods to run and update', 'needs a recent Linux kernel', 'HTTP rules need a proxy'];
+---
+
+<StoryFigure
+  id="cilium-diagram"
+  label="Cilium and eBPF diagram"
+  description="One node, cut open. The Pods web and api are at the top. The Linux kernel is below. A packet goes from web down into the kernel, and up to api. Small eBPF programs stand on this road. The Cilium agent, a Pod on the node, loads them. For HTTP rules, the road goes up from the kernel to the Envoy proxy, which is outside the kernel. A GET request passes. A DELETE request gets the answer 403."
+  status="Every packet from web goes through the kernel of the node."
+  switches={[
+    { name: 'service', legend: 'Who handles the Service address?', options: [{ value: 'proxy', label: 'kube-proxy' }, { value: 'cilium', label: 'Cilium' }] },
+    { name: 'method', legend: 'Which HTTP request?', options: [{ value: 'get', label: 'GET' }, { value: 'delete', label: 'DELETE' }] },
+  ]}
+  legends={{
+    node: 'Upper part = Pods. Lower part = the Linux kernel. Hexagon = an eBPF program. Orange packet = a request.',
+    choose: '+ = what you get. ! = what it costs.',
+    nodes: '✗ = NotReady. ✓ = Ready.',
+  }}
+>
+  <svg class="drawing cilium" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="node" data-on>
+      <rect class="cluster-zone" x="8" y="12" width="364" height="568" rx="22" />
+      <text class="area" x="28" y="36">Node</text>
+      <rect class="kernel" x="22" y="256" width="336" height="310" rx="18" />
+      <text class="kernel-name" x="190" y="546">Linux kernel</text>
+
+      <path class="track-edge" d={road} data-when="direct" /><path class="track blue" d={road} data-when="direct" />
+      <g data-when="proxied"><path class="track-edge" d={viaEnvoy} /><path class="track blue" d={viaEnvoy} /></g>
+      <g data-when="loading"><path class="reads" d={`${trips.load}M190 200L290 300H304`} /></g>
+
+      {[{ x: 70, app: 'web' }, { x: 310, app: 'api' }].map(({ x, app }) => (
+        <g data-part={app}>
+          <circle class="behind" cx={x} cy="120" r="17" />
+          <Station station={{ id: `cilium-${app}`, icon: 'pod', x, y: 120, label: [0, -36], name: `Pod ${app}`, detail: `app=${app}` }} />
+        </g>
+      ))}
+      <g data-when="web-ip">
+        <rect class="pill" x="24" y="146" width="92" height="22" rx="8" /><text class="detail ip" x="70" y="161" data-text="ip">10.244.1.14</text>
+      </g>
+
+      {programs.map(({ x, y }) => (
+        <g data-when="programs" transform={`translate(${x} ${y})`}>
+          <path class="program" d="M-34 0L-20 -17H20L34 0L20 17H-20Z" /><text class="program-name" y="5">eBPF</text>
+        </g>
+      ))}
+      <g data-when="agent">
+        <rect class="card" x="132" y="66" width="116" height="60" rx="12" />
+        <text class="card-title" x="144" y="90">Cilium agent</text><text class="card-line soft" x="144" y="110">on each node</text>
+      </g>
+      <g data-when="verifier">
+        <rect class="card" x="120" y="298" width="140" height="58" rx="12" />
+        <text class="card-title" x="132" y="322">Verifier</text><text class="card-line soft" x="132" y="343">checks it first</text>
+      </g>
+      <g data-when="proxied">
+        <rect class="card envoy" x="128" y="166" width="124" height="60" rx="12" />
+        <text class="card-title" x="140" y="190">Envoy</text><text class="card-line soft" x="140" y="211">reads HTTP</text>
+      </g>
+
+      <g data-when="address">
+        <rect class="pill" x="112" y="180" width="156" height="42" rx="8" />
+        <text class="name" x="190" y="197">to: Service api</text><text class="detail ip" x="190" y="214">10.96.0.40</text>
+      </g>
+      <g data-when="kube-proxy"><Card x={104} y={436} width={172} title="Rules by kube-proxy" lines={[{ text: 'Service api →' }, { text: 'the IP of Pod api' }]} /></g>
+      <g data-when="by-cilium"><Card x={104} y={436} width={172} title="Table of eBPF" lines={[{ text: 'Service api →' }, { text: 'the IP of Pod api' }]} /></g>
+      <g data-when="identity">
+        <Card x={118} y={276} width={144} title="Identity" lines={[{ text: 'app=web' }, { text: 'one number' }]} />
+        <Card x={104} y={436} width={172} title="Rule for api" lines={[{ text: 'allow: app=web' }]} />
+      </g>
+      <g data-when="http">
+        <Card x={96} y={436} width={188} title="Rule for api" lines={[{ text: 'GET /products', mark: 'is-get' }, { text: 'nothing else', mark: 'is-delete' }]} />
+      </g>
+      <g data-when="answer-403">
+        <rect class="pill" x="84" y="229" width="76" height="26" rx="13" />
+        <circle class="no" cx="99" cy="242" r="9" /><path class="mark" d="M95 238l8 8m0-8l-8 8" />
+        <text class="strong" x="115" y="246.500">403</text>
+      </g>
+    </g>
+
+    <g data-scene="choose">
+      <g data-part="wins">
+        <rect class="card" x="16" y="36" width="348" height="236" rx="16" />
+        <text class="big" x="36" y="74">What you get</text>
+        {wins.map((text, i) => (
+          <g transform={`translate(48 ${112 + i * 40})`}><circle class="yes" r="11" /><path class="mark" d="M-5 0H5M0 -5V5" /><text class="say" x="24" y="5">{text}</text></g>
+        ))}
+      </g>
+      <g data-part="costs">
+        <rect class="card" x="16" y="304" width="348" height="236" rx="16" />
+        <text class="big" x="36" y="342">What it costs</text>
+        {costs.map((text, i) => (
+          <g transform={`translate(48 ${380 + i * 40})`}><circle class="cost" r="11" /><path class="mark" d="M0 -6V1M0 5.500V6" /><text class="say" x="24" y="5">{text}</text></g>
+        ))}
+      </g>
+    </g>
+
+    <g data-scene="nodes">
+      <rect class="cluster-zone" x="8" y="12" width="364" height="568" rx="22" />
+      <text class="area" x="28" y="36">Cluster</text>
+      {['control-plane', 'worker'].map((name, i) => (
+        <g transform={`translate(0 ${64 + i * 176})`}>
+          <rect class="card" x="28" y="0" width="324" height="150" rx="16" />
+          <text class="big" x="48" y="36">{name}</text>
+          <g data-when="not-ready"><circle class="no" cx="60" cy="72" r="11" /><path class="mark" d="M55 67l10 10m0-10l-10 10" /><text class="say strong" x="82" y="77">NotReady</text></g>
+          <g data-when="is-ready"><circle class="yes" cx="60" cy="72" r="11" /><path class="mark" d="M55 72l4 4 7-8" /><text class="say strong" x="82" y="77">Ready</text></g>
+          <g data-when="not-ready"><text class="say soft" x="48" y="118">CNI plugin: none</text></g>
+          <g data-when="is-ready"><text class="say soft" x="48" y="118">CNI plugin: Cilium</text></g>
+        </g>
+      ))}
+      <g data-when="not-ready"><text class="say middle" x="190" y="470">No CNI plugin: the nodes wait.</text></g>
+      <g data-when="is-ready"><text class="say middle" x="190" y="470">One Cilium agent on each node.</text></g>
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startCiliumMap } from './cilium-map';
+
+  const root = document.querySelector<HTMLElement>('#cilium-diagram');
+  if (root) startCiliumMap(root);
+</script>
+
+<style>
+  .cilium { aspect-ratio: 380 / 592; }
+  .kernel { fill: var(--plate); stroke: var(--line-violet); stroke-width: 2; }
+  .kernel-name { font-size: 15px; font-weight: 700; text-anchor: middle; }
+  .program { fill: var(--pill); stroke: var(--line-violet); stroke-width: 3; }
+  .program-name { font-weight: 700; text-anchor: middle; }
+  .envoy { stroke: var(--line-pink); }
+  .cost { fill: var(--muted); }
+  .big { font-size: 17px; font-weight: 700; }
+  .say { font-size: 14px; }
+  .strong { font-weight: 700; }
+  .middle { text-anchor: middle; }
+  .cilium :global(.packet.message path) { stroke: var(--ink); }
+</style>

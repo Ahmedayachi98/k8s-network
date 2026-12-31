@@ -1,0 +1,162 @@
+---
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+import { flowParts } from '../data/flow';
+
+const road = {
+  api: 'M76 130H190L210 150V166L230 186H304',
+  db: 'M76 130H190L210 150V400L230 420H304',
+  test: 'M76 420H304',
+};
+const trips = {
+  'web-api': road.api,
+  'web-db': road.db,
+  'test-db': road.test,
+  'up-1': 'M100 250V330L166 376V384',
+  'up-2': 'M280 250V330L214 376V384',
+  out: 'M190 400V520',
+};
+const pods = [
+  { app: 'web', x: 76, y: 130 },
+  { app: 'test', x: 76, y: 420 },
+  { app: 'api', x: 304, y: 186 },
+  { app: 'db', x: 304, y: 420 },
+];
+const limits = [
+  { part: 'needs', title: 'It needs Cilium', lines: ['Hubble is a part of Cilium.', 'Another CNI plugin has other tools.'] },
+  { part: 'recent', title: 'It shows recent flows', lines: ['4,095 events for each node by default.', 'Then new flows replace old ones.'] },
+  { part: 'http', title: 'HTTP needs more setup', lines: ['Without an HTTP rule, you see IPs', 'and ports, but not GET or /products.'] },
+];
+---
+
+<StoryFigure
+  id="hubble-diagram"
+  label="Hubble diagram"
+  description="A small city at night with two nodes and four Pods: web, test, api and db. In the dark, you do not see why a request fails. Hubble turns on the light. Now each flow is visible: web to api forwarded, web to db forwarded, test to db dropped. Later drawings show the parts of Hubble, one flow line in six parts, and three limits."
+  status="A request fails. In the dark, you do not see why."
+  switches={[{
+    name: 'part', legend: 'Which part of the flow line?', wrap: true,
+    options: [{ value: 'all', label: 'All' }, ...flowParts.map(({ id, short }) => ({ value: id, label: short }))],
+  }]}
+  legends={{
+    city: 'Station = Pod. Orange packet = a request. ✓ = forwarded. ✗ = dropped.',
+    parts: 'Dotted line = information about flows. It is not the request.',
+    line: 'Each board = one part of the same line.',
+    limits: 'Three things to know before you use Hubble.',
+  }}
+>
+  <svg class="drawing hubble" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="city" data-on>
+      <rect class="cluster-zone" x="8" y="12" width="364" height="568" rx="22" />
+      <rect class="house" x="22" y="52" width="150" height="500" rx="16" /><rect class="house" x="228" y="52" width="130" height="500" rx="16" />
+      <g data-when="light">
+        <path class="beam" d="M97 52L22 552H172Z" /><path class="beam" d="M293 52L228 552H358Z" />
+      </g>
+      <text class="area" x="34" y="76">Node 1</text><text class="area" x="238" y="76">Node 2</text>
+      {Object.entries(road).map(([id, d]) => <g data-part={id}><path class="track-edge" d={d} /><path class="track green" d={d} /></g>)}
+      {pods.map(({ app, x, y }) => (
+        <>
+          <circle class="behind" cx={x} cy={y} r="17" />
+          <g data-part={`pod-${app}`}><Station station={{ id: `hubble-${app}`, icon: 'pod', x, y, label: [0, 34], name: `Pod ${app}` }} /></g>
+        </>
+      ))}
+      {[97, 293].map((x) => (
+        <g transform={`translate(${x} 44)`}>
+          <path class="lamp" d="M-14 8a14 14 0 0 1 28 0z" /><g data-when="light"><path class="lamp on" d="M-14 8a14 14 0 0 1 28 0z" /></g>
+        </g>
+      ))}
+      <g data-when="dark">
+        <rect class="night" x="8" y="12" width="364" height="568" rx="22" />
+        <circle class="question" cx="190" cy="300" r="34" /><text class="huge" x="190" y="314">?</text>
+        <rect class="pill" x="150" y="346" width="80" height="30" rx="15" /><text class="say strong middle" x="190" y="366">timeout</text>
+      </g>
+      <g data-when="seen-api"><rect class="pill" x="136" y="82" width="112" height="28" rx="14" /><circle class="yes" cx="152" cy="96" r="9" /><path class="mark" d="M148 96l3 3 6-6" /><text class="flow-word" x="168" y="100.500">forwarded</text></g>
+      <g data-when="seen-db"><rect class="pill" x="136" y="272" width="112" height="28" rx="14" /><circle class="yes" cx="152" cy="286" r="9" /><path class="mark" d="M148 286l3 3 6-6" /><text class="flow-word" x="168" y="290.500">forwarded</text></g>
+      <g data-when="seen-test"><rect class="pill stop" x="136" y="452" width="112" height="28" rx="14" /><circle class="no" cx="152" cy="466" r="9" /><path class="mark" d="M148 462l8 8m0-8l-8 8" /><text class="flow-word" x="168" y="470.500">dropped</text></g>
+      <g data-when="reason"><rect class="card" x="96" y="490" width="192" height="50" rx="12" /><text class="name" x="192" y="511">Policy denied</text><text class="detail" x="192" y="529">no rule allows test → db</text></g>
+    </g>
+
+    <g data-scene="parts">
+      <rect class="cluster-zone" x="8" y="12" width="364" height="476" rx="22" />
+      <text class="area" x="28" y="474">Cluster</text>
+      {[{ x: 22, id: 1 }, { x: 196, id: 2 }].map(({ x, id }) => (
+        <g data-part={`node-${id}`}>
+          <rect class="house" x={x} y="36" width="162" height="232" rx="16" />
+          <text class="area" x={x + 14} y="60">Node {id}</text>
+          <rect class="card" x={x + 14} y="76" width="134" height="174" rx="12" />
+          <text class="card-title" x={x + 26} y="102">Cilium agent</text>
+          <rect class="inner" x={x + 26} y="118" width="110" height="116" rx="10" />
+          <path class="lamp on" d={`M${x + 66} 160a14 14 0 0 1 28 0z`} />
+          <text class="name" x={x + 81} y="186">Hubble</text>
+          <text class="detail" x={x + 81} y="206">flows of</text><text class="detail" x={x + 81} y="222">node {id}</text>
+        </g>
+      ))}
+      <g data-part="collect"><path class="reads" d="M100 272V330L150 376M280 272V330L230 376" /></g>
+      <g data-part="relay"><rect class="card" x="106" y="380" width="168" height="64" rx="14" /><text class="name big" x="190" y="406">Hubble Relay</text><text class="detail" x="190" y="428">flows of all nodes</text></g>
+      <g data-part="tools">
+        <path class="reads" d="M150 448L100 512M230 448L280 512" />
+        <rect class="card" x="28" y="514" width="144" height="58" rx="14" /><text class="name big" x="100" y="538">CLI</text><text class="detail" x="100" y="559">text, in a terminal</text>
+        <rect class="card" x="208" y="514" width="144" height="58" rx="14" /><text class="name big" x="280" y="538">UI</text><text class="detail" x="280" y="559">a map, in a browser</text>
+      </g>
+    </g>
+
+    <g data-scene="line">
+      <text class="area" x="16" y="34">One flow line, in {flowParts.length} parts</text>
+      {flowParts.map(({ id, value, meaning, colour }, i) => (
+        <g data-part={id}>
+          <rect class="card" x="16" y={48 + i * 88} width="348" height="76" rx="14" />
+          <rect class={`stripe ${colour}`} x="16" y={48 + i * 88} width="9" height="76" rx="4.500" />
+          <text class="part-value mono" x="38" y={78 + i * 88}>{value}</text>
+          <text class="say soft" x="38" y={104 + i * 88}>{i + 1}. {meaning}</text>
+        </g>
+      ))}
+    </g>
+
+    <g data-scene="limits">
+      {limits.map(({ part, title, lines }, i) => (
+        <g data-part={part}>
+          <rect class="card" x="16" y={60 + i * 160} width="348" height="128" rx="16" />
+          <text class="part-value" x="36" y={98 + i * 160}>{title}</text>
+          {lines.map((line, k) => <text class="say soft" x="36" y={128 + i * 160 + k * 23}>{line}</text>)}
+        </g>
+      ))}
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startHubbleMap } from './hubble-map';
+
+  const root = document.querySelector<HTMLElement>('#hubble-diagram');
+  if (root) startHubbleMap(root);
+</script>
+
+<style>
+  .hubble { aspect-ratio: 380 / 592; }
+  .house { fill: var(--plate); stroke: var(--node-edge); stroke-width: 1.5; }
+  .inner { fill: var(--zone); stroke: var(--node-edge); stroke-width: 1.5; }
+  /* Night in both themes. */
+  .night { fill: #0b1624; opacity: 0.86; }
+  .question { fill: var(--pill); stroke: var(--ink); stroke-width: 2.5; }
+  .huge { font-size: 38px; font-weight: 800; text-anchor: middle; }
+  .lamp { fill: var(--muted); }
+  .lamp.on { fill: var(--line-blue); }
+  .beam { fill: var(--line-blue); opacity: 0.13; }
+  .stop { stroke: var(--stop); stroke-dasharray: 5 4; }
+  .flow-word { font-weight: 700; }
+  .stripe.blue { fill: var(--line-blue); }
+  .stripe.green { fill: var(--line-green); }
+  .stripe.violet { fill: var(--line-violet); }
+  .stripe.pink { fill: var(--line-pink); }
+  .stripe.plain { fill: var(--muted); }
+  .stripe.red { fill: var(--stop); }
+  .part-value { font-size: 16.5px; font-weight: 700; }
+  .big { font-size: 16px; }
+  .say { font-size: 14px; }
+  .strong { font-weight: 700; }
+  .middle { text-anchor: middle; }
+  .hubble :global(.packet.message path) { stroke: var(--ink); }
+</style>

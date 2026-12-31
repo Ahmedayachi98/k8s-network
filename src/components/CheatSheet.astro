@@ -1,0 +1,66 @@
+---
+import { lessonPath, lessons } from '../data/lessons';
+import { stations } from '../data/stations';
+import { withBase } from '../data/url';
+---
+
+<div class="sheet" data-sheet>
+  <h3>Where did my packet stop?</h3>
+  <table>
+    <thead><tr><th scope="col">Station</th><th scope="col">Question</th><th scope="col">Command</th><th scope="col">Lesson</th></tr></thead>
+    <tbody>
+      {stations.map(({ name, question, command, lesson }) => {
+        const item = lessons.find(({ number }) => number === lesson)!;
+        return (
+          <tr>
+            <th scope="row">{name}</th>
+            <td>{question}</td>
+            <td><code>{command}</code></td>
+            <td><a href={withBase(lessonPath(item))} aria-label={`Lesson ${lesson}: ${item.title}`}>{lesson}</a></td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+  <p>In another namespace, add <code>-n NAME</code> to the command. Then test again: <code>kubectl exec web -- curl -sS -m 3 http://db:8080</code></p>
+  <p class="source">https://ahmedayachi98.github.io/k8s-network/</p>
+</div>
+<button class="button needs-js" type="button" data-print>Print this page</button>
+
+<script>
+  const button = document.querySelector('[data-print]');
+  // Only this button prints the cheat sheet alone. The print command of the browser prints the lesson.
+  button?.addEventListener('click', () => {
+    document.documentElement.dataset.printing = 'sheet';
+    window.print();
+  });
+  window.addEventListener('afterprint', () => delete document.documentElement.dataset.printing);
+</script>
+
+<style>
+  .sheet { margin-bottom: 1.25rem; }
+  h3 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+  table { width: 100%; border-collapse: collapse; line-height: 1.4; }
+  th, td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .sheet > p { margin-top: 1rem; }
+  .source { display: none; }
+  /* On a phone, each station is a small card. */
+  @media (max-width: 39.99rem) {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody, tr, th, td { display: block; }
+    tr { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+    th, td { padding: 0.15rem 0; border: 0; }
+    td:last-child::before { content: 'Lesson '; }
+  }
+  @media print {
+    :global(html[data-printing]) {
+      --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --line: #888; --accent: #000;
+      :global(:is(header, footer, nav, h1, .picture, .progress, .buttons)), :global(section > :not(.sheet)) { display: none !important; }
+      :global(body) { background: #fff; }
+      .sheet > p { margin-top: 1rem; }
+  .source { display: block; }
+      .sheet { font-size: 11pt; }
+    }
+  }
+  @page { margin: 15mm; }
+</style>

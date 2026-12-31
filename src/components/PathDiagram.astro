@@ -1,0 +1,113 @@
+---
+import StoryFigure from './StoryFigure.astro';
+import { stations } from '../data/stations';
+import { lessons, parts } from '../data/lessons';
+
+const top = 50;
+const gap = 92;
+const x = 58;
+const y = (i: number) => top + i * gap;
+const last = y(stations.length - 1);
+const trips = { path: `M${x} ${top}V${last + 16}` };
+
+const symptoms = [
+  { part: 'name', title: 'Could not resolve host', first: 'often DNS, or a wrong name' },
+  { part: 'refused', title: 'Connection refused', first: 'often the Service or its Pods' },
+  { part: 'timeout', title: 'Timeout', first: 'often a NetworkPolicy or the CNI' },
+  { part: 'http404', title: '404', first: 'often a route that does not match' },
+  { part: 'http503', title: '500 or 503', first: 'often no Service, or no ready Pod' },
+];
+
+// The 12 lessons on one line. Each row is one part of the course.
+const stop = (number: number): [number, number] => {
+  const lesson = lessons[number - 1]!;
+  const row = lesson.part - 1;
+  const inRow = lessons.filter(({ part }) => part === lesson.part);
+  const place = inRow.indexOf(lesson) / (inRow.length - 1);
+  return [70 + 240 * (row % 2 ? 1 - place : place), 150 + row * 112];
+};
+const partOf = (number: number) => parts.find((part) => part.number === number)!;
+const pieces = lessons.slice(1).map((lesson, i) => {
+  const [x1, y1] = stop(i + 1);
+  const [x2, y2] = stop(i + 2);
+  const bend = x1 > 190 ? 40 : -40;
+  return { colour: partOf(lesson.part).colour, d: y1 === y2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}h${bend / 2}l${bend / 2} 20V${y2 - 20}l${-bend / 2} 20H${x2}` };
+});
+---
+
+<StoryFigure
+  id="path-diagram"
+  label="Troubleshooting diagram"
+  description="The full path of a packet as a line with six stations: Pod, CNI, Service, DNS, Gateway and NetworkPolicy. Each station has a lamp and one question. A green lamp with a check mark means: the packet passes. A red lamp with a cross means: it stops here. Another drawing lists five kinds of symptoms and what each one often means. At the end, all 12 lessons are one finished metro line."
+  status="Do not guess. Go from station to station."
+  switches={[]}
+  legends={{
+    path: 'Lamp = the answer at this station. ✓ = the packet passes. ✗ = it stops here. ? = not checked yet.',
+    symptoms: 'A symptom gives you a first station. It is not a proof.',
+    finish: 'Each colour = one part of the course.',
+  }}
+>
+  <svg class="drawing path" viewBox="0 0 380 592" data-map aria-hidden="true">
+    <g data-scene="path" data-on>
+      <path class="track-edge" d={`M${x} ${top}V${last}`} /><path class="track blue" d={`M${x} ${top}V${last}`} />
+      {stations.map((_, i) => <circle class="hides" cx={x} cy={y(i)} r="20" />)}
+      {stations.map(({ id, name, question }, i) => (
+        <g data-part={id}>
+          <rect class="card" x="104" y={y(i) - 34} width="262" height="68" rx="14" />
+          <text class="station-name" x="120" y={y(i) - 7}>{name}</text>
+          <text class="question" x="120" y={y(i) + 17}>{question}</text>
+          <circle class="lamp" cx={x} cy={y(i)} r="20" />
+          <text class="unknown" x={x} y={y(i) + 7} data-when={`${id}-unknown`}>?</text>
+          <g data-when={`${id}-yes`}><circle class="yes" cx={x} cy={y(i)} r="17" /><path class="mark" d={`M${x - 8} ${y(i)}l6 6 11-12`} /></g>
+          <g data-when={`${id}-no`}><circle class="no" cx={x} cy={y(i)} r="17" /><path class="mark" d={`M${x - 6} ${y(i) - 6}l12 12m0-12l-12 12`} /></g>
+        </g>
+      ))}
+    </g>
+
+    <g data-scene="symptoms">
+      <text class="area" x="16" y="34">The symptom</text>
+      {symptoms.map(({ part, title, first }, i) => (
+        <g data-part={part}>
+          <rect class="card" x="16" y={48 + i * 106} width="348" height="90" rx="16" />
+          <text class="symptom mono" x="36" y={86 + i * 106}>{title}</text>
+          <text class="question" x="36" y={114 + i * 106}>{first}</text>
+        </g>
+      ))}
+    </g>
+
+    <g data-scene="finish">
+      <text class="big" x="190" y="62">The end of the line</text>
+      <text class="question middle" x="190" y="90">{lessons.length} lessons, one network</text>
+      {pieces.map(({ d, colour }) => <><path class="track-edge" d={d} /><path class={`track ${colour}`} d={d} /></>)}
+      {lessons.map(({ number, part }) => {
+        const [cx, cy] = stop(number);
+        return <g class={partOf(part).colour}><circle class="stop" cx={cx} cy={cy} r="22" /><text class="stop-number" x={cx} y={cy + 6}>{number}</text></g>;
+      })}
+      {parts.map(({ number, title }, i) => <text class="question middle" x="190" y={192 + i * 112}>{`Part ${number}: ${title}`}</text>)}
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startPathMap } from './path-map';
+
+  const root = document.querySelector<HTMLElement>('#path-diagram');
+  if (root) startPathMap(root);
+</script>
+
+<style>
+  .path { aspect-ratio: 380 / 592; }
+  .lamp { fill: var(--pill); stroke: var(--ink); stroke-width: 3; }
+  .hides { fill: var(--bg); }
+  .unknown { font-size: 20px; font-weight: 800; text-anchor: middle; }
+  .station-name { font-size: 16.5px; font-weight: 700; }
+  .question { fill: var(--muted); font-size: 13.500px; }
+  .symptom { font-size: 16.5px; font-weight: 700; }
+  .big { font-size: 24px; font-weight: 800; text-anchor: middle; }
+  .middle { text-anchor: middle; }
+  .stop { fill: var(--pill); stroke: var(--track); stroke-width: 6; }
+  .stop-number { font-size: 16px; font-weight: 800; text-anchor: middle; }
+</style>

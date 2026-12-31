@@ -17,7 +17,7 @@ const first = lessons.find((lesson) => lesson.status === 'open');
   <div class="cards needs-js" aria-live="polite">
     <div class="card shown" data-card="none">
       <h2>{lessons.length} lessons, one city</h2>
-      <p>Point at a district, tap it, or use the Tab key. Its route lights up.</p>
+      <p>Point at a district or a number, tap it, or use the Tab key. Its route lights up.</p>
     </div>
     {
       lessons.filter((lesson) => lesson.district).map((lesson) => {
@@ -36,6 +36,7 @@ const first = lessons.find((lesson) => lesson.status === 'open');
   <p class="visually-hidden">
     The map shows a small cluster with two nodes. Packets go from the internet to a Gateway, then to the Service web, then to one of three web Pods.
     A web Pod asks DNS for the name db. It then goes through the Service db to one db Pod. A NetworkPolicy allows web Pods and blocks the Pod test.
+    The numbers 10, 11 and 12 are lessons about the whole city: Cilium in the nodes, Hubble above the city, and troubleshooting along the full path.
   </p>
   <div class="network"><CityMap /></div>
 

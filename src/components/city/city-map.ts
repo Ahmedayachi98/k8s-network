@@ -25,6 +25,11 @@ const newsText: Record<PodState, string> = { closed: 'deleted', opening: 'starti
 
 const districtOf: Record<string, string[]> = { in: ['gateway', 'service'], dns: ['dns'], db: ['types', 'policy'], test: ['policy'] };
 
+/** Lessons about the whole city light up more than one district. */
+const everything = ['pods', 'service', 'dns', 'types', 'gateway', 'policy'];
+const lights: Record<string, string[]> = { cilium: ['pods', 'cilium'], hubble: [...everything, 'hubble'], path: [...everything, 'path'] };
+const isLit = (districts: string[], lit: string | null) => lit !== null && districts.some((name) => (lights[lit] ?? [lit]).includes(name));
+
 function find<T extends Element>(root: ParentNode, selector: string): T {
   const element = root.querySelector<T>(selector);
   if (!element) throw new Error(`City map is missing ${selector}`);
@@ -222,7 +227,7 @@ export function startCity(root: HTMLElement): void {
         const route = live.querySelector<SVGPathElement>(`[data-route="${trip.route}"]`);
         if (!route) continue;
         view = { map: live, ...createPacket(route, find(live, '[data-packets]')) };
-        view.group.classList.toggle('lit', districtOf[kind(trip)]!.includes(map.dataset.lit ?? ''));
+        view.group.classList.toggle('lit', isLit(districtOf[kind(trip)]!, map.dataset.lit ?? null));
         views.set(trip.id, view);
       }
       const progress = Math.min(1, trip.elapsed / DURATION[kind(trip)]!);
@@ -260,10 +265,10 @@ export function startCity(root: HTMLElement): void {
     if (district) map.dataset.lit = district;
     else delete map.dataset.lit;
     for (const part of map.querySelectorAll<SVGElement>('[data-in]')) {
-      part.classList.toggle('lit', district !== null && part.dataset.in!.split(' ').includes(district));
+      part.classList.toggle('lit', isLit(part.dataset.in!.split(' '), district));
     }
     for (const trip of trips) {
-      views.get(trip.id)?.group.classList.toggle('lit', district !== null && districtOf[kind(trip)]!.includes(district));
+      views.get(trip.id)?.group.classList.toggle('lit', isLit(districtOf[kind(trip)]!, district));
     }
     for (const card of cards) card.classList.toggle('shown', card.dataset.card === (district ?? 'none'));
   }

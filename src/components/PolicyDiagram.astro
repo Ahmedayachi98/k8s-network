@@ -1,0 +1,114 @@
+---
+import Card from './Card.astro';
+import Gate from './Gate.astro';
+import StoryFigure from './StoryFigure.astro';
+import Station from './map/Station.astro';
+
+const road = {
+  web: 'M46 80V270L156 380V530',
+  api: 'M156 80V530',
+  test: 'M266 80V270L156 380V530',
+};
+const trips = {
+  ...road,
+  'web-entry': 'M46 80V270L156 380V432',
+  'test-entry': 'M266 80V270L156 380V432',
+  'web-exit': 'M46 80V170',
+  'test-exit': 'M266 80V170',
+  answer: 'M156 530V380L46 270V80',
+  'ask-stop': 'M70 80V178',
+  ask: 'M70 80V260L90 280H290V340',
+  told: 'M290 340V280H90L70 260V80',
+  'dns-web': 'M70 80V520',
+};
+const sources = [{ app: 'web', x: 46 }, { app: 'api', x: 156 }, { app: 'test', x: 266 }];
+---
+
+<StoryFigure
+  id="policy-diagram"
+  label="NetworkPolicy diagram"
+  description="Four Pods: web, api and test at the top, db at the bottom. Roads lead from each Pod to db. Each road has an exit gate at the start and an entry gate in front of db. First, all gates are open. A policy for db closes the entry gate. Then it opens only for web, and the Pod test is blocked at the entry gate. With default deny, all gates are closed, and rules open only what is needed. A second drawing shows the DNS trap: the exit gate of web blocks the question to DNS, so web never finds db."
+  status="No policy: all gates are open. Every Pod can reach db."
+  switches={[
+    { name: 'from', legend: 'Who sends the request?', options: [{ value: 'web', label: 'From web' }, { value: 'test', label: 'From test' }] },
+    { name: 'dns', legend: 'Is DNS allowed?', options: [{ value: 'blocked', label: 'DNS blocked' }, { value: 'allowed', label: 'DNS allowed' }] },
+    { name: 'guard', legend: 'Does something enforce the policy?', options: [{ value: 'nobody', label: 'Nobody enforces' }, { value: 'enforced', label: 'Enforced' }] },
+  ]}
+  legends={{
+    gates: 'Gate = where a policy can stop a packet. Board = the policy. Orange packet = a request. Red packet = blocked.',
+    dns: 'Dotted purple = a question to DNS. Orange packet = the request. Red = blocked.',
+  }}
+>
+  <svg class="drawing policy" viewBox="0 0 380 592" data-map data-asks aria-hidden="true">
+    <g data-scene="gates" data-on>
+      <rect class="cluster-zone" x="8" y="12" width="364" height="568" rx="22" />
+      {sources.map(({ app }) => (
+        <g data-part={app}><path class="track-edge" d={road[app as keyof typeof road]} /><path class="track green" d={road[app as keyof typeof road]} /></g>
+      ))}
+      {sources.map(({ app, x }) => (
+        <>
+          <circle class="behind" cx={x} cy="80" r="17" />
+          <g data-part={app}><Station station={{ id: `from-${app}`, icon: 'pod', x, y: 80, label: [0, -36], name: `Pod ${app}`, detail: `app=${app}` }} /></g>
+          <Gate part={`${app} ${app}-gate`} x={x} y={190} name="exit gate" states={[
+            { when: `${app}-open`, open: true, text: 'open' },
+            { when: `${app}-closed`, open: false, text: 'closed' },
+          ]} />
+        </>
+      ))}
+      <Gate part="db db-gate" x={156} y={446} name="entry gate" states={[
+        { when: 'db-open', open: true, text: 'open' },
+        { when: 'db-closed', open: false, text: 'closed' },
+        { when: 'db-web', open: true, text: 'open for web' },
+        { when: 'db-test', open: false, text: 'closed for test' },
+      ]} />
+      <circle class="behind" cx="156" cy="530" r="17" />
+      <g data-part="db"><Station station={{ id: 'to-db', icon: 'pod', x: 156, y: 530, label: [0, 34], name: 'Pod db', detail: 'app=db' }} /></g>
+
+      <g data-when="policy-empty"><Card x={218} y={484} width={146} title="Policy for db" lines={[{ text: 'allow: nothing' }]} /></g>
+      <g data-when="policy-web"><Card x={218} y={484} width={146} title="Policy for db" lines={[{ text: 'allow: app=web' }, { text: 'port: 8080' }]} /></g>
+      <g data-when="policy-exit"><Card x={14} y={420} width={118} title="Policy for web" lines={[{ text: 'out: nothing' }]} /></g>
+      <g data-when="policy-deny"><Card x={14} y={398} width={118} title="Default deny" lines={[{ text: 'for: all Pods' }, { text: 'in: nothing' }, { text: 'out: nothing' }]} /></g>
+      <g data-when="policy-pair"><Card x={218} y={484} width={146} title="Allow rules" lines={[{ text: 'web: out to db' }, { text: 'db: in from web' }]} /></g>
+      <g data-when="nobody">
+        <rect class="card gone" x="14" y="398" width="118" height="80" rx="12" />
+        <text class="card-title" x="22" y="422">No enforcer</text>
+        <text class="card-line soft" x="22" y="443">The policy exists,</text><text class="card-line soft" x="22" y="460">nobody applies it.</text>
+      </g>
+      <g data-when="guard"><Card x={14} y={398} width={118} title="CNI plugin" lines={[{ text: 'enforces the', mono: false }, { text: 'policy', mono: false }]} /></g>
+    </g>
+
+    <g data-scene="dns">
+      <rect class="cluster-zone" x="8" y="12" width="364" height="568" rx="22" />
+      <path class="track-edge" d={trips['dns-web']} /><path class="track green" d={trips['dns-web']} />
+      <path class="ask-line" d="M76 262L90 280H290V340" />
+      <Station station={{ id: 'dns-web', icon: 'pod', x: 70, y: 80, label: [0, -36], name: 'Pod web', detail: 'app=web' }} />
+      <Gate x={70} y={190} name="exit gate" states={[
+        { when: 'dns-closed', open: false, text: 'closed for DNS' },
+        { when: 'dns-open', open: true, text: 'open for DNS and db' },
+      ]} />
+      <Station station={{ id: 'dns-dns', icon: 'dns', x: 290, y: 340, label: [0, 44], name: 'DNS', detail: 'kube-system' }} />
+      <Gate x={70} y={430} name="entry gate" states={[{ when: 'dns-closed dns-open', open: true, text: 'open for web' }]} />
+      <Station station={{ id: 'dns-db', icon: 'pod', x: 70, y: 520, label: [58, 0], name: 'Pod db' }} />
+      <g data-when="dns-closed"><Card x={176} y={36} width={188} title="Policy for web: out" lines={[{ text: 'to app=db, port 8080' }, { text: 'to DNS: missing', mark: 'dns-closed' }]} /></g>
+      <g data-when="dns-open"><Card x={176} y={36} width={188} title="Policy for web: out" lines={[{ text: 'to app=db, port 8080' }, { text: 'to DNS, port 53', mark: 'dns-open' }]} /></g>
+      <g data-when="lost">
+        <rect class="card gone" x="176" y="462" width="188" height="72" rx="12" />
+        <text class="card-title" x="190" y="492">Where is “db”?</text><text class="card-line soft" x="190" y="514">web never gets the IP.</text>
+      </g>
+    </g>
+
+    <defs>{Object.entries(trips).map(([id, d]) => <path data-trip={id} d={d} />)}</defs>
+    <g data-packets></g>
+  </svg>
+</StoryFigure>
+
+<script>
+  import { startPolicyMap } from './policy-map';
+
+  const root = document.querySelector<HTMLElement>('#policy-diagram');
+  if (root) startPolicyMap(root);
+</script>
+
+<style>
+  .policy { aspect-ratio: 380 / 592; }
+</style>

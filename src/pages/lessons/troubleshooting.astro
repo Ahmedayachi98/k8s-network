@@ -1,0 +1,177 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import CheatSheet from '../../components/CheatSheet.astro';
+import Command from '../../components/Command.astro';
+import CourseLine from '../../components/CourseLine.astro';
+import Game from '../../components/Game.astro';
+import Hints from '../../components/Hints.astro';
+import Needs from '../../components/Needs.astro';
+import PathDiagram from '../../components/PathDiagram.astro';
+import Share from '../../components/Share.astro';
+import Tested from '../../components/Tested.astro';
+import { versions } from '../../data/entrance';
+import { commands } from '../../data/fix-commands';
+import { tested } from '../../data/observe';
+import { repository, withBase } from '../../data/url';
+
+const docs = 'https://kubernetes.io/docs';
+const debug = `${docs}/tasks/debug/debug-application/debug-service`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Troubleshooting: Where Did My Packet Stop?"
+  description="Be a network detective: read the symptom, check station by station, and repair a broken app."
+  steps={6}
+  pictureFirst
+>
+  <PathDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">The method: do not guess</h2>
+    <p>Something does not work. It is tempting to change many things at once. Do not do it.</p>
+    <p>
+      A packet travels on a line with stations. You know all of them now. Go from one to the next, and ask: <strong>does the packet pass here?</strong>
+    </p>
+    <ul>
+      <li><strong>Yes:</strong> go to the next station.</li>
+      <li><strong>No:</strong> stop. Repair this station. Then test again.</li>
+    </ul>
+    <p>One question and one command for each station. Not every request uses all of them: a request inside the cluster does not need the Gateway.</p>
+    <p>The Kubernetes documentation uses the same idea: <a href={`${debug}/`}>debug a Service, step by step</a>.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">Read the symptom</h2>
+    <p>The symptom tells you where to look first. It says what is <strong>often</strong> the reason. It is not a proof.</p>
+    <dl>
+      <div><dt>Could not resolve host</dt><dd>DNS answered: this name does not exist. Often a wrong name, or the namespace is missing in the name. “Resolving timed out” is different: often the question to DNS is blocked.</dd></div>
+      <div><dt>Connection refused</dt><dd>Something said “no” at once. Often the Service has no ready Pod, or the port is wrong. New versions of curl write “Could not connect to server”.</dd></div>
+      <div><dt>Timeout</dt><dd>No answer at all. Often a NetworkPolicy drops the packet, or the network between the nodes has a problem.</dd></div>
+      <div><dt>404</dt><dd>A web server answered, but it does not know this address. Often no route matches the host name or the path. The app itself can also send it.</dd></div>
+      <div><dt>500</dt><dd>A web server has an error. Behind a Gateway, it often means: <a href="https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#backendrefs-optional">the route points to a Service or a port that does not exist</a>. The app itself can also send it.</dd></div>
+      <div><dt>503</dt><dd>A web server answered: “not now”. Often the Gateway found no ready Pod behind the Service.</dd></div>
+    </dl>
+    <p>A code like <code>404</code>, <code>500</code> or <code>503</code> is also good news: the packet reached a web server. So the way to that point works.</p>
+  </section>
+
+  <section id="step-3" data-text-first>
+    <h2 tabindex="-1">The game: 6 broken cases</h2>
+    <p>Read the symptom and choose a station. You can try as often as you want. A first try that is right gives one point.</p>
+    <Game />
+    <Tested what="The 6 cases of the game" gatewayApi tools={[`Traefik ${versions.traefik}`, `whoami ${versions.whoami}`, 'agnhost 2.68.0']} date={tested} />
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Your cheat sheet</h2>
+    <CheatSheet />
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Try it yourself: repair a broken app</h2>
+    <p>One file creates a small app with <strong>3 faults</strong>. The Pod <code>web</code> wants to reach <code>db</code>, but it cannot.</p>
+    <Needs memory="2 GB" measured="about 0.7 GB" />
+    <ol>
+      <li>Create a practice cluster.<Command code={commands.create} /></li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>
+        Create the broken app. It lives in its own namespace, <code>broken</code>.
+        <Command code={commands.apply} />
+        <p class="after">
+          Normally, read a file from the internet before you use it. <a href={withBase('practice/broken-app.yaml')}>You can read this one too</a>, but then you see the faults.
+        </p>
+      </li>
+      <li>
+        Look at the symptom.
+        <Command code={commands.symptom} />
+        The right answer would be <code>db</code>. This command is your test: use it after each repair.
+      </li>
+      <li>
+        Now it is your turn. Use the cheat sheet, and add <code>-n broken</code> to the commands.
+        <p class="after">
+          <strong>Fix one thing, then test again.</strong> One fault can hide the next one. So after a good repair, you may still see an error, or a new one. That is progress.
+        </p>
+      </li>
+    </ol>
+
+    <Hints hints={[
+      '“Could not connect to server”: the answer came at once. Look at the EndpointSlice first. Is there a Pod in it? Then compare the selector of the Service with the labels of the Pods.',
+      'Now you get a timeout: something drops the packet in silence. Which station can do this? Look closely at the label in the rule.',
+      'The first error is back, but the reason is new. The EndpointSlice is not empty now. Compare its port with the port of the app in db.',
+    ]}>
+      <p><strong>Fault 1, Service:</strong> the EndpointSlice is empty.</p>
+      <Command code={commands.look1} />
+      <p>The selector is <code>app=database</code>, but the Pod has <code>app=db</code>. Repair it, and test.</p>
+      <Command code={`${commands.fix1}\n${commands.again1}`} />
+      <p>Now you see a timeout. This is progress: the Service finds the Pod.</p>
+      <p><strong>Fault 2, NetworkPolicy:</strong> look at the rule.</p>
+      <Command code={commands.look2} />
+      <p>It allows <code>app=website</code>, but our Pod has <code>app=web</code>. Repair it, and test.</p>
+      <Command code={`${commands.fix2}\n${commands.again2}`} />
+      <p>“Could not connect” again. The packet is no longer dropped, but nobody listens.</p>
+      <p><strong>Fault 3, Service again:</strong> compare the two ports.</p>
+      <Command code={commands.look3} />
+      <p>The Service sends to port <code>9090</code>, but the app listens on <code>8080</code>. Repair it, and test.</p>
+      <Command code={`${commands.fix3}\n${commands.again3}`} />
+      <p>You see <code>db</code>. All lamps are green!</p>
+    </Hints>
+
+    <ol start="6">
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested what="This exercise" tools={['agnhost 2.68.0']} date={tested} />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>Do not guess. Go from station to station, with one question and one command.</li>
+      <li>The symptom shows where to look first. The same symptom can have different causes.</li>
+      <li>Fix one thing, then test again.</li>
+    </ol>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">You did it!</h2>
+    <p>
+      You followed the packet from one Pod, through Services, DNS and the entrance of the cluster, to the kernel. And now you can find the place where it stops. Well done!
+    </p>
+    <p>These are your 12 stations. Go back to one of them whenever you need it.</p>
+    <CourseLine />
+
+    <h3>Go further with the official docs</h3>
+    <ul>
+      <li><a href={`${docs}/concepts/services-networking/`}>Kubernetes: Services, load balancing and networking</a></li>
+      <li><a href={`${debug}/`}>Kubernetes: debug Services</a></li>
+      <li><a href="https://gateway-api.sigs.k8s.io/">Gateway API</a></li>
+      <li><a href="https://docs.cilium.io/en/stable/">Cilium and Hubble</a></li>
+    </ul>
+
+    <h3>Help this course</h3>
+    <p>Did you find a mistake, or is a sentence hard to understand? Tell us. Did you like the course? Share it with a friend.</p>
+    <p class="actions">
+      <a class="button" href={`${repository}/issues/new`}>Report a mistake</a>
+      <Share />
+    </p>
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .after { margin: 0.75rem 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+</style>

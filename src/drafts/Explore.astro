@@ -1,11 +1,13 @@
 ---
 import SceneMap from '../components/map/SceneMap.astro';
 import { cardScenes, serviceTall, serviceWide } from '../components/map/scenes';
+import type { District, NumberOnly } from '../components/city/layouts';
 import { lessonPath, lessons } from '../data/lessons';
 import { withBase } from '../data/url';
 
 // Draft: not on the site for now.
-const cards = lessons.flatMap((lesson) => (lesson.district ? [{ ...lesson, district: lesson.district, path: lessonPath(lesson) }] : []));
+const hasDrawing = (district?: District): district is Exclude<District, NumberOnly> => district === 'service' || (!!district && district in cardScenes);
+const cards = lessons.flatMap((lesson) => (hasDrawing(lesson.district) ? [{ ...lesson, district: lesson.district, path: lessonPath(lesson) }] : []));
 
 // Each card shows a different part of the streets that are drawn behind the home page map.
 const streets = ['36 324', '0 0', '540 36', '300 504', '612 288', '180 144'];

@@ -1,0 +1,228 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import CiliumDiagram from '../../components/CiliumDiagram.astro';
+import Command from '../../components/Command.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import Needs from '../../components/Needs.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import Tested from '../../components/Tested.astro';
+import { versions } from '../../data/entrance';
+import { cilium, tested } from '../../data/observe';
+import { commands } from '../../data/cilium-commands';
+import { withBase } from '../../data/url';
+
+const docs = 'https://kubernetes.io/docs';
+const project = 'https://docs.cilium.io/en/stable';
+const ebpf = 'https://ebpf.io/what-is-ebpf/';
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="Cilium and eBPF: Networking in the Kernel"
+  description="Look inside a node: the Linux kernel, small eBPF programs on the packet's path, and the CNI plugin Cilium."
+  steps={8}
+  pictureFirst
+>
+  <CiliumDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">What is the kernel?</h2>
+    <p>The kernel is the central part of Linux. Programs run above it. They ask the kernel when they need memory, a file or the network.</p>
+    <p>
+      So a packet from a Pod does not jump to another Pod by itself. The program gives it to the kernel of the node, and the kernel sends it on.
+    </p>
+    <p>For the network, the kernel is like the tunnels below a city: the packets of all Pods go through it.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">eBPF: small programs in the kernel</h2>
+    <p>
+      What if you want the kernel to do something new, for example count packets or block some of them? <a href={ebpf}>With eBPF, you can run small programs inside the kernel, without changing its code</a>.
+    </p>
+    <p>
+      Is this safe? <a href={`${ebpf}#verification`}>Before a program runs, a checker looks at it: the verifier</a>. It refuses programs that are not safe to run.
+    </p>
+    <p>Think of a small ticket machine that you add to a tunnel. You do not rebuild the tunnel.</p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Cilium brings the programs</h2>
+    <p>
+      You do not write these programs yourself. <strong>Cilium</strong> does it for you. It is a CNI plugin, like the ones in <a href={withBase('lessons/cni/')}>lesson 2</a>.
+    </p>
+    <p>
+      <a href={`${project}/overview/component-overview/`}>A Cilium agent runs on each node</a>. It is a Pod. It watches Kubernetes and loads the eBPF programs into the kernel.
+    </p>
+    <p>The packets go through the programs, not through the agent.</p>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Services: kube-proxy or Cilium?</h2>
+    <p>
+      In <a href={withBase('lessons/service/')}>lesson 3</a>, you saw the address of a Service. No machine has this address. Something must change it to the address of a Pod.
+    </p>
+    <dl>
+      <div><dt>kube-proxy</dt><dd><a href={`${docs}/reference/networking/virtual-ips/`}>It runs on each node and writes rules in the kernel</a>. The rules change the address.</dd></div>
+      <div><dt>Cilium</dt><dd>Its eBPF programs look in a table and change the address.</dd></div>
+    </dl>
+    <p>
+      <a href={`${project}/network/kubernetes/kubeproxy-free/`}>Cilium can replace kube-proxy completely, but this is optional</a>. By default, kube-proxy stays. Then Cilium already does this job for traffic to Services inside the cluster, and kube-proxy does the rest.
+    </p>
+    <LookAtPicture>compare “kube-proxy” and “Cilium”. In both cases, the work is done in the kernel.</LookAtPicture>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Identity: labels, not IPs</h2>
+    <p>
+      Pods come and go, and each new Pod gets a new IP. A rule with an IP would soon be wrong.
+    </p>
+    <p>
+      <a href={`${project}/gettingstarted/terminology/#identity`}>Cilium gives each Pod an identity. It comes from the labels of the Pod</a>. It is a number. All Pods with the same labels share it.
+    </p>
+    <p>
+      The Pod <code>web</code> is replaced. It has a new IP, but the same label <code>app=web</code>. So it has the same identity, and the rule still works.
+    </p>
+    <p>A normal NetworkPolicy also uses labels, as in <a href={withBase('lessons/network-policy/')}>lesson 9</a>. The identity is how Cilium does it inside.</p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">Rules for HTTP</h2>
+    <p>
+      The gates of lesson 9 know Pods and ports. They cannot see what is inside a request. Cilium can also check the HTTP part: allow <code>GET /products</code>, block <code>DELETE /products</code>.
+    </p>
+    <p>
+      eBPF does not do this alone. <a href={`${project}/security/network/proxy/envoy/`}>For such a rule, the request goes through a proxy: Envoy</a>. A proxy is a program that receives a request, reads it, and passes it on. Envoy runs on the node, outside the kernel.
+    </p>
+    <p>
+      A blocked request is not lost in silence. <a href={`${project}/security/policy/layer7/`}>Envoy answers with the code <code>403</code></a>: “access denied”.
+    </p>
+    <p class="note">These rules need another object: a <strong>CiliumNetworkPolicy</strong>. It works only with Cilium.</p>
+    <LookAtPicture>choose “DELETE”. How far does the request go?</LookAtPicture>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">When should you choose it?</h2>
+    <p>Cilium is one good choice among others. The question is: do you need its extra features?</p>
+    <ul>
+      <li><strong>Yes, maybe:</strong> you want HTTP rules, or you want to see your traffic. That is the next lesson.</li>
+      <li><strong>Not now:</strong> you have a small cluster, and your CNI plugin already does what you need.</li>
+    </ul>
+    <p>
+      More features also cost something. There is more to learn, more to run and more to update. And <a href={`${project}/operations/system_requirements/`}>Cilium needs a recent Linux kernel</a>.
+    </p>
+    <p>One more name you may hear: <a href={`${project}/network/clustermesh/`}>Cluster Mesh connects the networks of several clusters</a>.</p>
+  </section>
+
+  <section id="step-8">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>You will create a cluster without a CNI plugin, install Cilium, and test one HTTP rule.</p>
+    <Needs memory="4 GB" measured="about 2 GB" />
+    <h3>The cilium command</h3>
+    <p>
+      You need one more tool: the <code>cilium</code> command. <a href={`${project}/gettingstarted/k8s-install-default/#install-the-cilium-cli`}>The official page shows how to install it</a>. If you follow that page, it is one file in <code>/usr/local/bin</code>. You can remove it at the end.
+    </p>
+    <h3>The steps</h3>
+    <ol>
+      <li>
+        Create a cluster with two nodes and <a href={`${kind}/configuration/#disable-default-cni`}>without the default CNI plugin</a>.
+        <Command code={commands.create} />
+        <p class="after">
+          Why Kubernetes {cilium.kubernetes}? <a href={`${project}/network/kubernetes/compatibility/`}>The Cilium documentation lists the tested versions</a>. For Cilium {cilium.version}, they are 1.33 to 1.36.
+        </p>
+      </li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+      </li>
+      <li>
+        Look at the nodes.
+        <Command code={commands.notReady} />
+        Both are <code>NotReady</code>. No CNI plugin, no Pod network.
+      </li>
+      <li>
+        Install Cilium, and wait. This can take some minutes.
+        <Command code={commands.install} />
+        <Command code={commands.wait} />
+        <p class="after">If <code>cilium status --wait</code> stops after 5 minutes, your connection may be slow. Run it again.</p>
+      </li>
+      <li>
+        Look again.
+        <Command code={commands.nodes} />
+        Now both are <code>Ready</code>. And each node has one Cilium agent:
+        <Command code={commands.agents} />
+      </li>
+      <li>Create the Pods <code>api</code>, <code>web</code> and <code>test</code>.<Command code={commands.pods} /></li>
+      <li>
+        <strong>Before:</strong> no rule. web sends a GET and a DELETE.
+        <Command code={commands.open} />
+        You see <code>200</code> two times. Our small app only answers. It does not delete anything.
+      </li>
+      <li>
+        <strong>The HTTP rule:</strong> web may only send <code>GET /products</code>.
+        <Command code={commands.rule} />
+        <Command code={commands.get} />
+        <code>200</code>: allowed.
+        <details class="help">
+          <summary>You see <code>000</code> and a timeout here?</summary>
+          <p>
+            This happened in our test too. A VPN program on your computer may be the cause. Some of them set the network value <code>src_valid_mark</code> to 1, and new kind nodes copy it. <a href="https://github.com/cilium/cilium/issues/48706">Then the packet does not arrive at Envoy</a>. Look at the value in your nodes:
+          </p>
+          <Command code={commands.mark} />
+          <p>Is it <code>1</code>? Then set it to <code>0</code>. This changes only the practice nodes, not your computer. Then send the GET again.</p>
+          <Command code={commands.markFix} />
+        </details>
+        <Command code={commands.delete} />
+        <code>403</code>: Envoy said no. This is its answer:
+        <Command code={commands.reason} />
+      </li>
+      <li>
+        And the Pod <code>test</code>?
+        <Command code={commands.test} />
+        You see <code>000</code> and a timeout. No rule allows test, so its packets are dropped in the kernel. Envoy does not answer.
+      </li>
+      <li>
+        <strong>Identity:</strong> look at the number and the IP of web.
+        <Command code={commands.identity} />
+        Now replace web, and look again.
+        <Command code={commands.replace} />
+        <Command code={commands.identityAgain} />
+        The IP is new. The identity is the same. And the rule still works:
+        <Command code={commands.getAgain} />
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+      <li>
+        Do you want to do lesson 11 now? Then keep the <code>cilium</code> command. If not, remove it. This is right if you followed the official page. If you put it in another folder, use that folder.
+        <Command code="sudo rm /usr/local/bin/cilium" />
+      </li>
+    </ol>
+    <Tested tools={[`Cilium ${cilium.version}`, `cilium CLI ${cilium.cli}`, `whoami ${versions.whoami}`, 'agnhost 2.68.0']} kubernetes={cilium.kubernetes} date={tested} />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>Every packet goes through the kernel. eBPF programs can work there, without changing the kernel.</li>
+      <li>Cilium is a CNI plugin that loads these programs. Its rules follow labels, not IPs.</li>
+      <li>For HTTP rules, the proxy Envoy reads the request. More features also mean more to run.</li>
+    </ol>
+    <NextLesson after={10} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .after { margin: 0.75rem 0 0; }
+  .help { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+  .help summary { cursor: pointer; font-weight: 700; }
+  .help p { margin: 0.75rem 0; }
+</style>

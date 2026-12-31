@@ -1,18 +1,23 @@
 ---
-/** The end of each "Try it" of lessons 6, 7 and 8: what was really tested, and when. */
+/** The end of each "Try it" of lessons 6 to 12: what was really tested, and when. */
 import { versions } from '../data/entrance';
 
 interface Props {
   gatewayApi?: boolean;
+  /** Other tools than the ones of lessons 6, 7 and 8, with their versions. */
+  tools?: string[];
+  kubernetes?: string;
+  date?: string;
+  /** What was tested, when a lesson has more than one list. */
+  what?: string;
 }
-const { gatewayApi = false } = Astro.props;
+const { gatewayApi = false, tools, kubernetes = versions.kubernetes, date = versions.date, what } = Astro.props;
 const list = [
   `kind ${versions.kind}`,
-  `Kubernetes ${versions.kubernetes}`,
+  `Kubernetes ${kubernetes}`,
   ...(gatewayApi ? [`Gateway API ${versions.gatewayApi} (Standard channel)`] : []),
-  `Traefik ${versions.traefik}`,
-  `whoami ${versions.whoami}`,
+  ...(tools ?? [`Traefik ${versions.traefik}`, `whoami ${versions.whoami}`]),
 ];
 ---
 
-<p class="note"><strong>Tested on Linux, {versions.date}:</strong> {list.join(', ')}.</p>
+<p class="note"><strong>{what ? `${what}, tested on Linux` : 'Tested on Linux'}, {date}:</strong> {list.join(', ')}.</p>

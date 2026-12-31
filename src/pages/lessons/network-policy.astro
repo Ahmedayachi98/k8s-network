@@ -1,0 +1,199 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Command from '../../components/Command.astro';
+import LookAtPicture from '../../components/LookAtPicture.astro';
+import Needs from '../../components/Needs.astro';
+import NextLesson from '../../components/NextLesson.astro';
+import PolicyDiagram from '../../components/PolicyDiagram.astro';
+import Tested from '../../components/Tested.astro';
+import { tested } from '../../data/observe';
+import { commands } from '../../data/policy-commands';
+import { withBase } from '../../data/url';
+
+const docs = 'https://kubernetes.io/docs';
+const policies = `${docs}/concepts/services-networking/network-policies/`;
+const kind = 'https://kind.sigs.k8s.io/docs/user';
+---
+
+<Lesson
+  title="NetworkPolicy: Who Can Talk to Whom?"
+  description="Choose which Pods can talk to each other: select Pods, open gates, and avoid the DNS trap."
+  steps={8}
+  pictureFirst
+>
+  <PolicyDiagram slot="picture" />
+
+  <section id="step-1">
+    <h2 tabindex="-1">First, all gates are open</h2>
+    <p>
+      Think of ticket gates in a metro. Each Pod has two: an <strong>exit gate</strong> for packets that go out, and an <strong>entry gate</strong> for packets that come in.
+    </p>
+    <p>
+      <a href={`${policies}#the-two-sorts-of-pod-isolation`}>By default, all these gates are open</a>. Every Pod can talk to every Pod. The Pod <code>test</code> can reach <code>db</code>, even if it has no reason to.
+    </p>
+    <p>A <strong>NetworkPolicy</strong> is a Kubernetes object that closes gates, and says who may pass.</p>
+  </section>
+
+  <section id="step-2">
+    <h2 tabindex="-1">Choose a Pod</h2>
+    <p>
+      <a href={`${policies}#networkpolicy-resource`}>A policy selects Pods by their labels</a>. Our policy selects the label <code>app=db</code>, so it selects the Pod <code>db</code>.
+    </p>
+    <p>
+      Now something important changes. Once a policy covers incoming traffic for <code>db</code>, <a href={`${policies}#the-two-sorts-of-pod-isolation`}>only allowed traffic can enter</a>.
+    </p>
+    <p>Our policy allows nothing yet. So the <strong>entry gate of db</strong> is closed for everybody.</p>
+  </section>
+
+  <section id="step-3">
+    <h2 tabindex="-1">Allow web, and only web</h2>
+    <p>Now we add one rule: Pods with the label <code>app=web</code> may enter, on port <code>8080</code>.</p>
+    <ul>
+      <li><code>web</code> → <code>db</code>: the entry gate of db opens.</li>
+      <li><code>test</code> → <code>db</code>: blocked at the <strong>entry gate of db</strong>. The exit gate of test is open.</li>
+    </ul>
+    <LookAtPicture>choose “From test”. At which gate does the packet stop?</LookAtPicture>
+  </section>
+
+  <section id="step-4">
+    <h2 tabindex="-1">Two directions</h2>
+    <dl>
+      <div><dt>Ingress</dt><dd>Into a Pod: the entry gate.</dd></div>
+      <div><dt>Egress</dt><dd>Out of a Pod: the exit gate.</dd></div>
+    </dl>
+    <p class="note">
+      <strong>Same word, another thing:</strong> this ingress is a direction. It is not <a href={withBase('lessons/ingress/')}>the Ingress of lesson 6</a>, the web entrance of the cluster.
+    </p>
+    <p>
+      A packet needs both gates. <a href={`${policies}#the-two-sorts-of-pod-isolation`}>The exit gate of the sender and the entry gate of the receiver must both allow it</a>. If the <strong>exit gate of web</strong> is closed, the packet stops there, even if db allows web.
+    </p>
+    <p>And the answer? <a href={`${policies}#the-two-sorts-of-pod-isolation`}>The answer to an allowed request can come back</a>. You do not write a rule for it.</p>
+  </section>
+
+  <section id="step-5">
+    <h2 tabindex="-1">Rules only add up</h2>
+    <p>
+      There is no “deny” rule, and no order. <a href={`${policies}#the-two-sorts-of-pod-isolation`}>All policies for a Pod add up</a>. If one of them allows a connection, it is allowed.
+    </p>
+    <p>So how do you close a gate? You select a Pod and allow nothing. This is called <a href={`${policies}#default-policies`}><strong>default deny</strong></a>. A good way to work:</p>
+    <ol>
+      <li>Close all gates of the namespace: default deny.</li>
+      <li>Open only what is needed: here, web → db.</li>
+    </ol>
+    <p>Now <code>test</code> stops earlier than in step 3: at its own <strong>exit gate</strong>.</p>
+  </section>
+
+  <section id="step-6">
+    <h2 tabindex="-1">The DNS trap</h2>
+    <p>
+      You close all exit gates. Then you open the way from web to db. But web still cannot reach db. Why?
+    </p>
+    <p>
+      web knows only the name <code>db</code>. It must first ask <a href={withBase('lessons/dns/')}>DNS, as in lesson 4</a>. This question is a packet too, and <a href={`${policies}#default-deny-all-egress-traffic`}>it stops at the <strong>exit gate of web</strong></a>.
+    </p>
+    <p>So always allow DNS too: port <code>53</code>, with UDP and TCP, to the DNS Pods in <code>kube-system</code>.</p>
+    <LookAtPicture>compare “DNS blocked” and “DNS allowed”.</LookAtPicture>
+  </section>
+
+  <section id="step-7">
+    <h2 tabindex="-1">Who closes the gate?</h2>
+    <div class="warning">
+      <h3>A policy can do nothing at all</h3>
+      <p>
+        A NetworkPolicy is only a wish. <a href={`${policies}#prerequisites`}>Something in the cluster must enforce it, normally the CNI plugin</a>. If nothing does this, Kubernetes accepts the policy, but nothing is blocked. You get no error.
+      </p>
+      <p>
+        One example is a default Flannel install. <a href="https://github.com/flannel-io/flannel/blob/master/README.md#network-policy">Flannel alone does not enforce policies. You can add a controller for this</a>.
+      </p>
+    </div>
+    <p>So always test a policy: send one request that must work, and one that must fail.</p>
+    <p>You can compare CNI plugins in <a href={withBase('lessons/cni/#step-7')}>lesson 2, step 7</a>.</p>
+    <LookAtPicture>compare “Nobody enforces” and “Enforced”. The policy is the same.</LookAtPicture>
+  </section>
+
+  <section id="step-8">
+    <h2 tabindex="-1">Try it yourself</h2>
+    <p>
+      The CNI plugin of kind is called kindnet. <a href="https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0">Since version 0.24, kind supports NetworkPolicy</a>. In our test, it really blocked the packets.
+    </p>
+    <Needs memory="2 GB" measured="about 0.7 GB" />
+    <ol>
+      <li>Create a practice cluster.<Command code={commands.create} /></li>
+      <li>
+        Check the context again.
+        <Command code={commands.context} />
+        You must see <code>kind-k8s-network-test</code>. If you see another name, stop here.
+        <Command code={commands.ready} />
+      </li>
+      <li>Create the Pods <code>db</code>, <code>web</code> and <code>test</code>. <code>db</code> also gets a Service.<Command code={commands.pods} /></li>
+      <li>
+        <strong>Before:</strong> no policy. Both Pods ask db.
+        <Command code={commands.open} />
+        You see <code>db</code> two times. All gates are open.
+      </li>
+      <li>
+        <strong>Default deny</strong> for incoming traffic: this closes the entry gates of all Pods in this namespace.
+        <Command code={commands.deny} />
+        <Command code={commands.denied} />
+        After 3 seconds, curl gives up: <code>Connection timed out</code>. The packet stopped at the <strong>entry gate of db</strong>.
+      </li>
+      <li>
+        <strong>Allow web.</strong>
+        <Command code={commands.allow} />
+        <Command code={commands.web} />
+        You see <code>db</code> again.
+        <Command code={commands.test} />
+        test still gets a timeout: it is blocked at the <strong>entry gate of db</strong>.
+      </li>
+      <li>
+        <strong>The DNS trap:</strong> now also close all exit gates.
+        <Command code={commands.denyOut} />
+        <Command code={commands.noName} />
+        Read the error: <code>Resolving timed out</code>. Resolving means: get the address for a name. The question to DNS stopped at the <strong>exit gate of web</strong>.
+      </li>
+      <li>
+        Allow DNS, and look again.
+        <Command code={commands.dns} />
+        <Command code={commands.nameOnly} />
+        First you see an IP: the name works. Then you see a timeout: web may ask DNS, but it may not go to db yet. This is still the <strong>exit gate of web</strong>.
+      </li>
+      <li>
+        Open the exit gate of web for db.
+        <Command code={commands.exit} />
+        <Command code={commands.works} />
+        You see <code>db</code>. Now both gates are open for web.
+      </li>
+      <li>
+        Look at your policies: five small ones, and they add up.
+        <Command code={commands.list} />
+      </li>
+      <li>
+        Clean up. <a href={`${kind}/quick-start/#deleting-a-cluster`}>This deletes the practice cluster</a>, with everything inside it.
+        <Command code={commands.cleanup} />
+        If you had another context before, go back to it. Use its name in place of <code>OLD_CONTEXT</code>.
+        <Command code={commands.goBack} />
+      </li>
+    </ol>
+    <Tested tools={['agnhost 2.68.0']} date={tested} />
+
+    <h3>Summary</h3>
+    <ol>
+      <li>Without a policy, every Pod can talk to every Pod. A policy selects Pods and allows only what you write.</li>
+      <li>A packet needs two open gates: the exit gate of the sender and the entry gate of the receiver. Do not forget DNS.</li>
+      <li>A policy works only if something enforces it. Test it.</li>
+    </ol>
+    <NextLesson after={9} />
+  </section>
+</Lesson>
+
+<style>
+  h3 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  ul { max-width: 38rem; margin: 0 0 1rem; padding-left: 1.4rem; }
+  ul li { margin-bottom: 0.6rem; }
+  dl { max-width: 38rem; margin: 0 0 1rem; }
+  dl div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .after { margin: 0.75rem 0 0; }
+  .warning { margin-bottom: 1rem; }
+</style>

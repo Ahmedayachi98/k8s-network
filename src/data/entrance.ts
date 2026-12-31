@@ -4,7 +4,7 @@ export const versions = { kind: 'v0.33.0', kubernetes: 'v1.37.0', traefik: 'v3.8
 /** Traefik's own guide to install it for real use. */
 export const installGuide = 'https://doc.traefik.io/traefik/v3.8/setup/kubernetes/';
 
-const whoami = `traefik/whoami:${versions.whoami}`;
+export const whoami = `traefik/whoami:${versions.whoami}`;
 export const apply = (yaml: string) => `kubectl apply -f - <<EOF\n${yaml.trim()}\nEOF`;
 
 /** The start and the end of each "Try it". */
