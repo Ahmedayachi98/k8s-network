@@ -77,7 +77,7 @@ export const lessons: Lesson[] = [
     summary: 'Rules choose which connections to and from a Pod are allowed.',
   },
   {
-    number: 10, part: 4, status: 'coming soon', slug: 'cilium-ebpf', district: 'cilium',
+    number: 10, part: 4, status: 'open', slug: 'cilium-ebpf', district: 'cilium',
     title: 'Cilium and eBPF: Networking in the Kernel',
     summary: 'Cilium uses eBPF to handle packets inside the Linux kernel.',
   },
