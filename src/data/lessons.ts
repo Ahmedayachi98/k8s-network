@@ -87,7 +87,7 @@ export const lessons: Lesson[] = [
     summary: 'See which Pods talk to each other, and which packets are dropped.',
   },
   {
-    number: 12, part: 4, status: 'coming soon', slug: 'troubleshooting', district: 'path',
+    number: 12, part: 4, status: 'open', slug: 'troubleshooting', district: 'path',
     title: 'Troubleshooting: Where Did My Packet Stop?',
     summary: 'Check the path step by step until you find the problem.',
   },

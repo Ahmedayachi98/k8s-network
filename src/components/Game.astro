@@ -1,0 +1,158 @@
+---
+import { cases } from '../data/cases';
+import { stations } from '../data/stations';
+import { lessonPath, lessons } from '../data/lessons';
+import { withBase } from '../data/url';
+import Command from './Command.astro';
+
+const lessonOf = (number: number) => {
+  const lesson = lessons.find((item) => item.number === number)!;
+  return { title: `Lesson ${number}: ${lesson.title}`, href: withBase(lessonPath(lesson)) };
+};
+---
+
+<noscript><p>The game needs JavaScript. But you can read each case and its solution below.</p></noscript>
+<div class="game" id="game" data-game>
+  {cases.map((item, i) => {
+    const lesson = lessonOf(item.lesson);
+    return (
+      <div class="case" role="group" data-case data-answer={item.answer} data-lesson={item.lesson} aria-labelledby={`case-${i + 1}`}>
+        <h3 id={`case-${i + 1}`} tabindex="-1">Case {i + 1} of {cases.length}: {item.title}</h3>
+        <p>{item.story}</p>
+        <div class="symptom"><Command code={item.symptom} /></div>
+        {item.clue && <><p>You look closer. (Some columns are left out.)</p><Command code={item.clue} /></>}
+        <fieldset class="needs-js">
+          <legend>Where does the packet stop?</legend>
+          {stations.map(({ id, name }) => <button type="button" data-choice={id} data-hint={item.hints[id]}>{name}</button>)}
+        </fieldset>
+        <p class="feedback needs-js" role="status" data-feedback></p>
+        <div class="solution" data-solution>
+          <p><strong>{item.found}</strong> {item.why}</p>
+          {item.same && <p class="same"><strong>Same symptom, different causes.</strong> {item.same}</p>}
+          <p>Read again: <a href={lesson.href}>{lesson.title}</a></p>
+          <button class="button primary needs-js" type="button" data-next>{i + 1 < cases.length ? 'Next case' : 'Show my score'}</button>
+        </div>
+      </div>
+    );
+  })}
+  <div class="score" role="group" aria-label="Your score" data-score hidden>
+    <h3 tabindex="-1"><span data-points></span></h3>
+    <p data-message></p>
+    <div data-again-list>
+      <p>These lessons can help:</p>
+      <ul>
+        {[...new Set(cases.map(({ lesson }) => lesson))].map((number) => <li data-review={number}><a href={lessonOf(number).href}>{lessonOf(number).title}</a></li>)}
+      </ul>
+    </div>
+    <button class="button" type="button" data-restart>Play again</button>
+  </div>
+</div>
+
+<script>
+  import type { GameChange } from './path-map';
+
+  const game = document.querySelector<HTMLElement>('[data-game]');
+  if (game) {
+    const lesson = game.closest('.lesson');
+    const cases = [...game.querySelectorAll<HTMLElement>('[data-case]')];
+    const score = game.querySelector<HTMLElement>('[data-score]')!;
+    /** The lessons of the cases that needed a second try. */
+    let missed = new Set<string>();
+    let points = 0;
+
+    /** The drawing shows the answers of this case: a check for each station that is fine, a cross for the right one. */
+    const tell = (item?: HTMLElement) => {
+      const chosen = (result: string) => [...(item?.querySelectorAll<HTMLElement>(`[data-result="${result}"]`) ?? [])].map(({ dataset }) => dataset.choice!);
+      lesson?.dispatchEvent(new CustomEvent<GameChange>('gamechange', { detail: { passed: chosen('wrong'), found: chosen('right')[0] } }));
+    };
+
+    function open(index: number, moveFocus: boolean): void {
+      cases.forEach((item, i) => (item.hidden = i !== index));
+      score.hidden = index < cases.length;
+      tell();
+      if (index === cases.length) showScore();
+      if (!moveFocus) return;
+      const heading = (cases[index] ?? score).querySelector('h3')!;
+      heading.focus();
+      heading.scrollIntoView({ block: 'nearest' });
+    }
+
+    function showScore(): void {
+      score.querySelector('[data-points]')!.textContent = `You found ${points} of ${cases.length} at the first try.`;
+      score.querySelector('[data-message]')!.textContent =
+        points === cases.length ? 'Excellent! You ask the right questions.'
+        : points >= cases.length / 2 ? 'Well done! In the end you solved all the cases.'
+        : 'Good work: you solved all the cases. Finding faults needs practice, and every try helps.';
+      score.querySelector<HTMLElement>('[data-again-list]')!.hidden = missed.size === 0;
+      for (const item of score.querySelectorAll<HTMLElement>('[data-review]')) item.hidden = !missed.has(item.dataset.review!);
+    }
+
+    function reset(moveFocus: boolean): void {
+      missed = new Set();
+      points = 0;
+      for (const item of cases) {
+        delete item.dataset.tried;
+        item.querySelector<HTMLElement>('[data-solution]')!.hidden = true;
+        item.querySelector('[data-feedback]')!.textContent = '';
+        for (const button of item.querySelectorAll('button')) {
+          button.removeAttribute('aria-disabled');
+          delete button.dataset.result;
+        }
+      }
+      open(0, moveFocus);
+    }
+
+    cases.forEach((item, index) => {
+      const solution = item.querySelector<HTMLElement>('[data-solution]')!;
+      const feedback = item.querySelector<HTMLElement>('[data-feedback]')!;
+      for (const button of item.querySelectorAll<HTMLButtonElement>('[data-choice]')) {
+        button.addEventListener('click', () => {
+          // aria-disabled keeps the keyboard focus on the button.
+          if (button.getAttribute('aria-disabled')) return;
+          const right = button.dataset.choice === item.dataset.answer;
+          button.dataset.result = right ? 'right' : 'wrong';
+          button.setAttribute('aria-disabled', 'true');
+          if (!right) {
+            item.dataset.tried = '';
+            missed.add(item.dataset.lesson!);
+            feedback.textContent = `Not here. ${button.dataset.hint}`;
+            tell(item);
+            return;
+          }
+          if (!('tried' in item.dataset)) points++;
+          for (const other of item.querySelectorAll('[data-choice]')) other.setAttribute('aria-disabled', 'true');
+          feedback.textContent = 'Yes, you found it!';
+          solution.hidden = false;
+          tell(item);
+        });
+      }
+      item.querySelector('[data-next]')!.addEventListener('click', () => open(index + 1, true));
+    });
+    score.querySelector('[data-restart]')!.addEventListener('click', () => reset(true));
+    reset(false);
+  }
+</script>
+
+<style>
+  .game { max-width: 38rem; margin-bottom: 1.5rem; }
+  h3 { margin: 0 0 0.6rem; font-size: 1.25rem; }
+  h3:focus { outline: none; }
+  html:not(.js) .case { margin-bottom: 2.5rem; }
+  fieldset { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin: 1rem 0; padding: 0; border: 0; }
+  legend { margin-bottom: 0.6rem; font-weight: 700; }
+  fieldset button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.4rem 0.75rem; border: 2.5px solid var(--ink); border-radius: 0.9rem; background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  fieldset button:hover:not([aria-disabled]) { background: var(--ink); color: var(--bg); }
+  fieldset button[aria-disabled] { border-color: var(--line); color: var(--muted); cursor: default; }
+  /* No check or cross here: in the drawing, a check means "the packet passes", and a cross means "it stops here". */
+  fieldset button[data-result='right'] { border-color: var(--line-green); color: var(--ink); }
+  fieldset button[data-result='wrong'] { border-style: dashed; border-color: var(--muted); }
+  fieldset button[data-result='right']::before { content: '★' / 'Found:'; color: var(--line-green); }
+  fieldset button[data-result='wrong']::before { content: '–' / 'Not here:'; }
+  .symptom :global(code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .feedback { min-height: 1.6em; font-weight: 600; }
+  .solution { padding: 1rem 1rem 1.1rem; border-left: 6px solid var(--line-green); border-radius: 0.5rem; background: var(--accent-soft); }
+  .solution > :global(:last-child) { margin-bottom: 0; }
+  .same { padding: 0.75rem 0.9rem; border: 2px solid var(--line-blue); border-radius: 0.5rem; }
+  ul { margin: 0 0 1.25rem; padding-left: 1.4rem; }
+  @media (min-width: 40rem) { fieldset { grid-template-columns: repeat(3, 1fr); } }
+</style>

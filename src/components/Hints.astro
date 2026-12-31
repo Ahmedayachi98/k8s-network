@@ -1,0 +1,33 @@
+---
+/** Hints that open one at a time, then the solution. Without JavaScript, all of them can be opened. */
+interface Props {
+  hints: string[];
+}
+const { hints } = Astro.props;
+---
+
+<div class="hints" data-hints>
+  {hints.map((hint, i) => <details data-hint><summary>Hint {i + 1}</summary><p>{hint}</p></details>)}
+  <details data-hint><summary>Show the full solution</summary><div class="full"><slot /></div></details>
+</div>
+
+<script>
+  for (const box of document.querySelectorAll('[data-hints]')) {
+    const all = [...box.querySelectorAll<HTMLDetailsElement>('[data-hint]')];
+    all.forEach((item, i) => {
+      item.hidden = i > 0;
+      item.addEventListener('toggle', () => {
+        const next = all[i + 1];
+        if (item.open && next) next.hidden = false;
+      });
+    });
+  }
+</script>
+
+<style>
+  .hints { max-width: 38rem; margin: 1rem 0; }
+  details { margin-bottom: 0.6rem; border: 2px solid var(--line); border-radius: 0.75rem; }
+  summary { padding: 0.75rem 1rem; font-weight: 700; cursor: pointer; }
+  details[open] summary { border-bottom: 1px solid var(--line); }
+  details p, .full { margin: 0; padding: 0.75rem 1rem; }
+</style>

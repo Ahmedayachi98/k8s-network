@@ -1,0 +1,38 @@
+---
+import { withBase } from '../data/url';
+
+/** Shares the address of the home page with the menu of the device, or copies it. No other service is used. */
+const home = new URL(withBase(), Astro.site).href;
+---
+
+<span class="share needs-js">
+  <button class="button primary" type="button" data-share={home}>Share this course</button>
+  <span role="status" data-share-status></span>
+</span>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-share]');
+  const status = document.querySelector<HTMLElement>('[data-share-status]');
+  button?.addEventListener('click', async () => {
+    const url = button.dataset.share!;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Kubernetes Networking for Beginners', url });
+        return;
+      } catch (error) {
+        // The visitor closed the menu: that is an answer too.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      status!.textContent = 'The address is copied.';
+    } catch {
+      status!.textContent = `Copy this address: ${url}`;
+    }
+  });
+</script>
+
+<style>
+  .share { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+</style>

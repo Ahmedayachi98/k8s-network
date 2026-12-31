@@ -46,6 +46,8 @@ const { title, description, steps, pictureFirst = false, widePicture = false } =
   const back = document.querySelector<HTMLButtonElement>('#back')!;
   const next = document.querySelector<HTMLButtonElement>('#next')!;
   const finish = document.querySelector<HTMLAnchorElement>('#finish')!;
+  /** On a phone, a step with "data-text-first" has its text above the picture. */
+  const textFirst = () => 'textFirst' in steps[current]!.dataset;
   /** On a phone the picture is above the text. When it changes with each step, go back up to it. */
   const goesToPicture = () => 'pictureFirst' in lesson.dataset && !window.matchMedia('(min-width: 53rem)').matches;
   let current = 0;
@@ -61,7 +63,7 @@ const { title, description, steps, pictureFirst = false, widePicture = false } =
     lesson.dispatchEvent(new CustomEvent<StepChange>('stepchange', { detail: { step: index, moved } }));
     if (!moved) return;
     steps[index]!.querySelector('h2')!.focus({ preventScroll: goesToPicture() });
-    if (goesToPicture()) picture.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (goesToPicture()) (textFirst() ? progress : picture).scrollIntoView({ behavior: 'instant', block: 'start' });
   }
 
   function stepFromUrl(): number {
@@ -108,6 +110,17 @@ const { title, description, steps, pictureFirst = false, widePicture = false } =
   .lesson .buttons { display: flex; gap: 0.75rem; }
   .lesson .buttons .button { flex: 1; max-width: 12rem; text-align: center; }
 
+  @media (max-width: 52.99rem) {
+    /* The words come first, then the picture, then the buttons. */
+    .lesson:has(section.current[data-text-first]) {
+      grid-template-columns: minmax(0, 1fr);
+      #steps { display: contents; }
+      .progress { margin-bottom: -1.75rem; }
+      section { margin-bottom: 0; }
+      .picture { order: 1; }
+      .buttons { order: 2; }
+    }
+  }
   @media (min-width: 53rem) {
     .lesson { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
     .lesson .picture { position: sticky; top: calc(var(--header) + 1rem); }

@@ -147,6 +147,8 @@ export function startStory<M extends Moment>(root: HTMLElement, story: Story<M>)
   });
   // A slider sends "input" while it moves.
   for (const item of switches) item.addEventListener('input', start);
+  // A drawing can change its own story, for example after an answer in a game.
+  root.addEventListener('storychange', start);
   reducedMotion.addEventListener('change', draw);
   followSteps(root, (change) => {
     step = change.step;
