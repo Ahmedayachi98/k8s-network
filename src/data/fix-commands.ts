@@ -1,7 +1,7 @@
 import { askDb, start } from './observe';
 
 const n = '-n broken';
-const file = 'https://ahmedayachi98.github.io/k8s-network/practice/broken-app.yaml';
+const file = 'https://ayachi-ahmed.github.io/k8s-network/practice/broken-app.yaml';
 
 /** The commands of lesson 12. They were tested together, in this order, on a kind cluster. */
 export const commands = {
