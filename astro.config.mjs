@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://ahmedayachi98.github.io',
+  site: 'https://ayachi-ahmed.github.io',
   base: '/k8s-network',
   output: 'static',
   trailingSlash: 'always',

@@ -1,4 +1,4 @@
-# Practice file for lesson 12 of https://ahmedayachi98.github.io/k8s-network/
+# Practice file for lesson 12 of https://ayachi-ahmed.github.io/k8s-network/
 # This app is broken on purpose. It has 3 faults. Use it only in a local practice cluster.
 # Do you want to find the faults yourself? Then do not read further.
 apiVersion: v1
